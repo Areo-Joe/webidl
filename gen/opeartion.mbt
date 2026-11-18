@@ -66,6 +66,27 @@ fn check_operation_has_identifier(operation : Operation) -> Unit raise {
 }
 
 ///|
+/// A nullable identifier used as an operation's return type must name a type definition.
+fn check_operation_return_type_identifier(
+  type_ : @parser.Type,
+  definitions : Map[StringView, Definition],
+) -> Unit raise {
+  if type_ is SingleType(DistinguishableType(Identifier(identifier, Some))) {
+    assert_true(
+      definitions.get(strip_underscore(identifier))
+      is Some(
+        Interface(_)
+        | Dictionary(_)
+        | Enum(_)
+        | Callback(_)
+        | CallbackInterface(_)
+        | Typedef(_),
+      ),
+    )
+  }
+}
+
+///|
 fn check_operation_names_on_namespace(namespace_ : Namespace) -> Unit raise {
   let members = namespace_.members
     .iter()

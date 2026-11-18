@@ -63,3 +63,37 @@ test "Namespace operation names can be reused across namespaces and overloads" {
     assert_true(check_source(source), msg=source)
   }
 }
+
+///|
+test "Nullable operation return type identifiers must reference a type definition" {
+  let operation = "[Exposed=*] interface A { _Result? run(); }; "
+  for
+    (definition, expected) in [
+      ("[Exposed=*] interface Result {};", true),
+      ("dictionary Result {};", true),
+      ("enum Result { \"success\" };", true),
+      ("callback Result = undefined ();", true),
+      ("callback interface Result { undefined handle(); };", true),
+      ("typedef long Result;", true),
+      ("[Exposed=*] namespace Result {};", false),
+      ("interface mixin Result {};", false),
+      ("", false),
+    ] {
+    let source = operation + definition
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}
+
+///|
+test "Nullable operation return type identifiers are checked in every declaration context" {
+  for
+    source in [
+      "[Exposed=*] interface A { Missing? run(); };", "[Exposed=*] interface A { static Missing? run(); };",
+      "[Exposed=*] interface A { getter Missing? (unsigned long index); };", "[Exposed=*] interface A {}; partial interface A { Missing? run(); };",
+      "interface mixin M { Missing? run(); };", "interface mixin M {}; partial interface mixin M { Missing? run(); };",
+      "[Exposed=*] namespace N { Missing? run(); };", "[Exposed=*] namespace N {}; partial namespace N { Missing? run(); };",
+      "callback interface C { Missing? run(); };",
+    ] {
+    assert_false(check_source(source), msg=source)
+  }
+}

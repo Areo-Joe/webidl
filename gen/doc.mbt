@@ -373,6 +373,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
   let operation_names = operations.filter_map(name_of_operation)
 
   for operation in operations {
+    check_operation_return_type_identifier(operation.type_, definition_index)
     check_type(
       operation.type_,
       typedef_index,
