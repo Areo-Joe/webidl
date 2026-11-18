@@ -536,6 +536,11 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
   for operation in operations {
     check_operation_has_identifier(operation)
   }
+  for definition in definitions {
+    if definition is Namespace(namespace_) {
+      check_operation_names_on_namespace(namespace_)
+    }
+  }
   for interface in interfaces {
     check_put_forwards_on_interface(interface, typedef_index, definition_index)
     check_legacy_unforgeable_on_interface(interface)

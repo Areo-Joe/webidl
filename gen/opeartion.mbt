@@ -66,6 +66,38 @@ fn check_operation_has_identifier(operation : Operation) -> Unit raise {
 }
 
 ///|
+fn check_operation_names_on_namespace(namespace_ : Namespace) -> Unit raise {
+  let members = namespace_.members
+    .iter()
+    .map(member_ => member_.body)
+    .concat(
+      namespace_.partials
+      .iter()
+      .flat_map(partial => partial.members.iter().map(member_ => member_.body)),
+    )
+  let operation_names = []
+  let non_operation_names = Set([])
+  for member_ in members {
+    if member_ is Const(constant) {
+      non_operation_names.add(strip_underscore(constant.identifier))
+    } else if Attribute::from_namespace_member(member_) is Some(attribute) {
+      non_operation_names.add(name_of_attribute(attribute))
+    } else if Operation::from_namespace_member(member_) is Some(operation) &&
+      name_of_operation(operation) is Some(name) {
+      operation_names.push(name)
+    }
+  }
+  for name in operation_names {
+    if non_operation_names.contains(name) {
+      let namespace_name = strip_underscore(namespace_.identifier)
+      fail(
+        "Operation '\{name}' conflicts with a constant or attribute in namespace '\{namespace_name}'.",
+      )
+    }
+  }
+}
+
+///|
 fn Operation::is_named_getter(
   self : Self,
   typedefs : Map[StringView, TypeDef],

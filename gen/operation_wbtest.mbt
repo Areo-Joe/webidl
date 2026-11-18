@@ -38,3 +38,28 @@ test "Operations without identifiers are checked in every declaration context" {
     assert_eq(check_source(source), expected)
   }
 }
+
+///|
+test "Namespace operation identifiers cannot conflict with constants or attributes" {
+  for
+    source in [
+      "[Exposed=*] namespace N { undefined f(); const long f = 1; };", "[Exposed=*] namespace N { readonly attribute long f; undefined f(); };",
+      "[Exposed=*] namespace N { undefined f(); }; partial namespace N { readonly attribute long f; };",
+      "partial namespace N { undefined f(); }; [Exposed=*] namespace N { const long f = 1; };",
+      "[Exposed=*] namespace N {}; partial namespace N { undefined f(); const long f = 1; };",
+      "[Exposed=*] namespace N {}; partial namespace N { undefined _f(); }; partial namespace N { readonly attribute long f; };",
+    ] {
+    assert_false(check_source(source), msg=source)
+  }
+}
+
+///|
+test "Namespace operation names can be reused across namespaces and overloads" {
+  for
+    source in [
+      "[Exposed=*] namespace N { undefined f(); }; [Exposed=*] namespace M { const long f = 1; readonly attribute long g; }; partial namespace N { undefined g(); };",
+      "[Exposed=*] namespace N { readonly attribute long g; undefined f(long value); }; partial namespace N { undefined f(DOMString value); };",
+    ] {
+    assert_true(check_source(source), msg=source)
+  }
+}
