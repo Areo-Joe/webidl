@@ -82,6 +82,15 @@ fn check_type(
 }
 
 ///|
+fn argument_type(argument : @parser.Argument) -> @parser.Type {
+  match argument.argument_rest {
+    Optional(type_with_extended_attributes, _, _) =>
+      type_with_extended_attributes.type_
+    Ellipsisable(type_, _, _) => type_
+  }
+}
+
+///|
 fn check_argument_types(
   arguments : @parser.ArgumentList,
   typedefs : Map[StringView, TypeDef],
@@ -89,11 +98,7 @@ fn check_argument_types(
   definitions : Map[StringView, Definition],
 ) -> Unit raise {
   for argument in arguments.iter() {
-    let type_ = match argument.argument_rest {
-      Optional(type_with_extended_attributes, _, _) =>
-        type_with_extended_attributes.type_
-      Ellipsisable(type_, _, _) => type_
-    }
+    let type_ = argument_type(argument)
     let extended_attributes = argument_type_extended_attributes(argument)
     check_type(
       type_,

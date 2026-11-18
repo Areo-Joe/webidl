@@ -97,3 +97,54 @@ test "Nullable operation return type identifiers are checked in every declaratio
     assert_false(check_source(source), msg=source)
   }
 }
+
+///|
+test "Nullable operation argument type identifiers must reference an allowed definition" {
+  let operation = "[Exposed=*] interface A { undefined run(_Target? value); }; "
+  for
+    (definition, expected) in [
+      ("[Exposed=*] interface Target {};", true),
+      ("enum Target { \"success\" };", true),
+      ("callback Target = undefined ();", true),
+      ("callback interface Target { undefined handle(); };", true),
+      ("typedef long Target;", true),
+      ("dictionary Target {};", false),
+      ("dictionary Options {}; typedef Options Target;", false),
+      ("[Exposed=*] namespace Target {};", false),
+      ("interface mixin Target {};", false),
+      ("", false),
+    ] {
+    let source = operation + definition
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}
+
+///|
+test "Nullable operation argument type identifiers are checked in every declaration context" {
+  for
+    source in [
+      "[Exposed=*] interface A { undefined run(long count, Missing? value); };",
+      "[Exposed=*] interface A { static undefined run(optional Missing? value); };",
+      "[Exposed=*] interface A { getter object (unsigned long index); setter undefined (unsigned long index, Missing? value); };",
+      "[Exposed=*] interface A {}; partial interface A { undefined run(Missing?... values); };",
+      "interface mixin M { undefined run(Missing? value); };", "interface mixin M {}; partial interface mixin M { undefined run(Missing? value); };",
+      "[Exposed=*] namespace N { undefined run(Missing? value); };", "[Exposed=*] namespace N {}; partial namespace N { undefined run(Missing? value); };",
+      "callback interface C { undefined run(Missing? value); };",
+    ] {
+    assert_false(check_source(source), msg=source)
+  }
+}
+
+///|
+test "Operation arguments accept valid optional, variadic, and non-identifier nullable types" {
+  let source =
+    #|[Exposed=*] interface Target {};
+    #|dictionary Options { required long count; };
+    #|[Exposed=*] interface A {
+    #|  undefined run(optional Target? value);
+    #|  undefined collect(Target?... values);
+    #|  undefined configure(Options options);
+    #|  undefined setCount(long? count);
+    #|};
+  assert_true(check_source(source))
+}

@@ -87,6 +87,29 @@ fn check_operation_return_type_identifier(
 }
 
 ///|
+/// A nullable operation argument written as an identifier must name a non-dictionary type definition.
+fn check_operation_argument_type_identifiers(
+  arguments : @parser.ArgumentList,
+  definitions : Map[StringView, Definition],
+) -> Unit raise {
+  for argument in arguments.iter() {
+    if argument_type(argument)
+      is SingleType(DistinguishableType(Identifier(identifier, Some))) {
+      assert_true(
+        definitions.get(strip_underscore(identifier))
+        is Some(
+          Interface(_)
+          | Enum(_)
+          | Callback(_)
+          | CallbackInterface(_)
+          | Typedef(_),
+        ),
+      )
+    }
+  }
+}
+
+///|
 fn check_operation_names_on_namespace(namespace_ : Namespace) -> Unit raise {
   let members = namespace_.members
     .iter()

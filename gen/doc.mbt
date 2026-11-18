@@ -380,6 +380,10 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
       dictionary_names,
       definition_index,
     )
+    check_operation_argument_type_identifiers(
+      operation.argument_list,
+      definition_index,
+    )
     check_argument_types(
       operation.argument_list,
       typedef_index,
