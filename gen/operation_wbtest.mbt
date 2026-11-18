@@ -156,3 +156,54 @@ test "Operation arguments accept valid optional, variadic, and non-identifier nu
     #|};
   assert_true(check_source(source))
 }
+
+///|
+test "Operation argument names must be unique within a declaration" {
+  for
+    (arguments, expected) in [
+      ("", true),
+      ("long value", true),
+      ("long value, long value", false),
+      ("long value, long other, long _value", false),
+      ("long value, optional long _value = 0", false),
+      ("long _value, long... value", false),
+      ("long value, long Value", true),
+      ("long constructor, long toString", true),
+    ] {
+    let source = "[Exposed=*] interface A { undefined run(\{arguments}); };"
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}
+
+///|
+test "Operation argument keywords and their escaped spellings have the same name" {
+  for
+    keyword in [
+      "attribute", "callback", "const", "constructor", "deleter", "dictionary", "enum",
+      "getter", "includes", "inherit", "interface", "iterable", "maplike", "mixin",
+      "namespace", "partial", "readonly", "required", "setlike", "setter", "static",
+      "stringifier", "typedef", "unrestricted",
+    ] {
+    let repeated = "[Exposed=*] interface A { undefined run(long \{keyword}, long \{keyword}); };"
+    let escaped = "[Exposed=*] interface A { undefined run(long \{keyword}, long _\{keyword}); };"
+    assert_false(check_source(repeated), msg=repeated)
+    assert_false(check_source(escaped), msg=escaped)
+  }
+  assert_true(
+    check_source(
+      "[Exposed=*] interface A { undefined run(long includes, long _required); };",
+    ),
+  )
+}
+
+///|
+test "Operation argument names can be reused in separate declarations" {
+  let source =
+    #|[Exposed=*] interface A {
+    #|  undefined run(long value);
+    #|  static undefined run(long value);
+    #|  undefined stop(long value);
+    #|};
+    #|partial interface A { undefined run(DOMString _value); };
+  assert_true(check_source(source))
+}

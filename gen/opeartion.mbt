@@ -113,6 +113,19 @@ fn check_operation_argument_type_identifiers(
 }
 
 ///|
+fn check_operation_argument_names_unique(
+  arguments : @parser.ArgumentList,
+) -> Unit raise {
+  let names = Set([])
+  for argument in arguments.iter() {
+    let name = name_of_argument(argument)
+    if !names.add_and_check(name) {
+      fail("Duplicate operation argument name '\{name}'.")
+    }
+  }
+}
+
+///|
 fn check_operation_names_on_namespace(namespace_ : Namespace) -> Unit raise {
   let members = namespace_.members
     .iter()

@@ -94,6 +94,43 @@ fn name_of_operation(operation : Operation) -> StringView? raise {
 }
 
 ///|
+fn name_of_argument(argument : @parser.Argument) -> StringView {
+  let name = match argument.argument_rest {
+    Optional(_, name, _) | Ellipsisable(_, _, name) => name
+  }
+  match name {
+    Identifier(name) => strip_underscore(name)
+    ArgumentNameKeyword(keyword) =>
+      match keyword {
+        Attribute => "attribute"
+        Callback => "callback"
+        Const => "const"
+        Constructor => "constructor"
+        Deleter => "deleter"
+        Dictionary => "dictionary"
+        Enum => "enum"
+        Getter => "getter"
+        Includes => "includes"
+        Inherit => "inherit"
+        Interface => "interface"
+        Iterable => "iterable"
+        Maplike => "maplike"
+        Mixin => "mixin"
+        Namespace => "namespace"
+        Partial => "partial"
+        Readonly => "readonly"
+        Required => "required"
+        Setlike => "setlike"
+        Setter => "setter"
+        Static => "static"
+        Stringifier => "stringifier"
+        Typedef => "typedef"
+        Unrestricted => "unrestricted"
+      }
+  }
+}
+
+///|
 fn name_of_primitive_type(type_ : @parser.PrimitiveType) -> StringView {
   match type_ {
     Boolean => "boolean"
