@@ -38,8 +38,8 @@ pub extend TokenType with @debug.Debug::{to_repr}
 pub fn tokenize(input : StringView) -> Array[(TokenType, StringView)] raise {
   let ret = []
 
-  let scanner = @lexbuf.StringScanner::{ data: input, cursor: 0, }
-  while scanner.cursor < input.length() {
+  let scanner = @lexbuf.StringScanner(input)
+  while @lexbuf.Scannable::scan_cursor(scanner) < input.length() {
     lexscan scanner {
       WHITESPACE => continue
       COMMENT => continue
@@ -65,18 +65,23 @@ pub fn tokenize(input : StringView) -> Array[(TokenType, StringView)] raise {
         continue
       }
       _ => {
-        let curr = input[scanner.cursor:]
+        let cursor = @lexbuf.Scannable::scan_cursor(scanner)
+        let curr = input[cursor:]
         let punctuation_length = match_punctuation(curr)
         if punctuation_length > 0 {
           ret.push((Punctuation, curr[:punctuation_length]))
-          scanner.cursor += punctuation_length
+          @lexbuf.Scannable::set_scan_cursor(
+            scanner,
+            cursor + punctuation_length,
+          )
           continue
         }
         guard OTHER.execute(curr) is Some(other) else {
           fail("nothing matched")
         }
-        ret.push((Other, other.content()))
-        scanner.cursor += other.content().length()
+        let content = other.content()
+        ret.push((Other, content))
+        @lexbuf.Scannable::set_scan_cursor(scanner, cursor + content.length())
         continue
       }
     }

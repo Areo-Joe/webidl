@@ -26,5 +26,5 @@ preferred_target = "native"
 description = "A Web IDL parser for MoonBit"
 
 import {
-  "moonbitlang/async@0.20.2",
+  "moonbitlang/async@0.22.9",
 }
