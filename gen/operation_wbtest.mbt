@@ -99,23 +99,31 @@ test "Nullable operation return type identifiers are checked in every declaratio
 }
 
 ///|
-test "Nullable operation argument type identifiers must reference an allowed definition" {
-  let operation = "[Exposed=*] interface A { undefined run(_Target? value); }; "
+test "Operation argument type identifiers must reference an allowed definition" {
   for
-    (definition, expected) in [
-      ("[Exposed=*] interface Target {};", true),
-      ("enum Target { \"success\" };", true),
-      ("callback Target = undefined ();", true),
-      ("callback interface Target { undefined handle(); };", true),
-      ("typedef long Target;", true),
-      ("dictionary Target {};", false),
-      ("dictionary Options {}; typedef Options Target;", false),
-      ("[Exposed=*] namespace Target {};", false),
-      ("interface mixin Target {};", false),
-      ("", false),
+    (definition, nullable_allowed, non_nullable_allowed) in [
+      ("[Exposed=*] interface Target {};", true, true),
+      ("enum Target { \"success\" };", true, true),
+      ("callback Target = undefined ();", true, true),
+      ("callback interface Target { undefined handle(); };", true, true),
+      ("typedef long Target;", true, true),
+      ("dictionary Target { required long count; };", false, true),
+      (
+        "dictionary Options { required long count; }; typedef Options Target;", false,
+        true,
+      ),
+      ("[Exposed=*] namespace Target {};", false, false),
+      ("interface mixin Target {};", false, false),
+      ("", false, false),
     ] {
-    let source = operation + definition
-    assert_eq(check_source(source), expected, msg=source)
+    for
+      (suffix, expected) in [
+        ("?", nullable_allowed),
+        ("", non_nullable_allowed),
+      ] {
+      let source = "[Exposed=*] interface A { undefined run(_Target\{suffix} value); }; \{definition}"
+      assert_eq(check_source(source), expected, msg=source)
+    }
   }
 }
 
