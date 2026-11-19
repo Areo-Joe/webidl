@@ -149,3 +149,31 @@ test "Enumeration argument defaults must be declared values" {
     assert_eq(check_source(source), expected, msg=source)
   }
 }
+
+///|
+test "Empty sequence defaults require a sequence in the argument type" {
+  let definitions = "typedef sequence<long> Values; typedef Values? MaybeValues; typedef (Values or boolean) Choice; typedef (Choice or DOMString) NestedChoice; dictionary Options {}; "
+  for
+    (type_, expected) in [
+      ("sequence<long>", true),
+      ("sequence<long>?", true),
+      ("_Values", true),
+      ("MaybeValues", true),
+      ("(sequence<long> or DOMString)", true),
+      ("(sequence<long>? or DOMString)", true),
+      ("(sequence<long> or DOMString)?", true),
+      ("NestedChoice", true),
+      ("long", false),
+      ("long?", false),
+      ("any", false),
+      ("Options", false),
+      ("(Options or long)", false),
+      ("(long or DOMString)?", false),
+      ("record<DOMString, sequence<long>>", false),
+      ("async_sequence<long>", false),
+    ] {
+    let source = definitions +
+      "[Exposed=*] interface A { undefined run(optional \{type_} values = []); };"
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}

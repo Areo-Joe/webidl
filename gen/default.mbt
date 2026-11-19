@@ -28,7 +28,7 @@ fn check_argument_literal_default(
   typedefs : Map[StringView, TypeDef],
   definitions : Map[StringView, Definition],
 ) -> Unit raise {
-  guard value is (ConstValue(_) | Null | String(_)) else {
+  guard value is (ConstValue(_) | Null | String(_) | Brackets) else {
     let (type_, nullable, _) = resolve_type_with_extended_attributes(
       type_,
       [],
@@ -49,10 +49,11 @@ fn check_argument_literal_default(
   let pending = [type_]
   let visited = Set([])
   while pending.pop() is Some(type_) {
-    if type_ is SingleType(Any) || (value is Null && is_nullable_type(type_)) {
+    if value is Null && is_nullable_type(type_) {
       return
     }
     match type_ {
+      SingleType(Any) if value is (ConstValue(_) | Null | String(_)) => return
       UnionType(union_type, _) =>
         pending.push_iter(union_type.iter_member_types())
       SingleType(DistinguishableType(Identifier(identifier, _))) => {
@@ -80,6 +81,8 @@ fn check_argument_literal_default(
           DOMString | USVString => return
           ByteString => if text.iter().all(ch => ch.to_int() <= 0xFF) { return }
         }
+      SingleType(DistinguishableType(Sequence(_, _))) if value is Brackets =>
+        return
       _ => ()
     }
   }
