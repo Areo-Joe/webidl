@@ -121,8 +121,9 @@ fn check_arguments(
     if !is_optional {
       argument_missing_default = None
     }
-    if !(rest is Optional(_, _, Some(_))) &&
-      dictionary_argument_requires_default(type_, typedefs, definitions) {
+    if rest is Optional(_, _, Some(default_value)) {
+      check_argument_literal_default(type_, default_value, typedefs)
+    } else if dictionary_argument_requires_default(type_, typedefs, definitions) {
       argument_missing_default = Some(name_of_argument(argument))
     }
   }

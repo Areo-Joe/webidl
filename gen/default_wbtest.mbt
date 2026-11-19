@@ -1,0 +1,86 @@
+///|
+test "Boolean and numeric argument defaults follow the rules for their declared types" {
+  for
+    (type_, value, expected) in [
+      ("boolean", "true", true),
+      ("boolean", "false", true),
+      ("boolean", "1", false),
+      ("byte", "127", true),
+      ("byte", "128", false),
+      ("byte", "-129", false),
+      ("octet", "0xff", true),
+      ("octet", "0400", false),
+      ("long", "1.5", false),
+      ("long", "true", false),
+      ("bigint", "18446744073709551616", true),
+      ("float", "1.5", true),
+      ("float", "1e39", false),
+      ("float", "340282356779733661637539395458142568448", false),
+      ("double", "0", true),
+      ("double", "-0x1f", true),
+      ("double", "017", true),
+      ("double", "18446744073709551616", true),
+      ("double", "Infinity", false),
+      ("unrestricted float", "Infinity", true),
+      ("unrestricted float", "-Infinity", true),
+      ("unrestricted double", "NaN", true),
+      ("DOMString", "1", false),
+      ("any", "true", true),
+      ("any", "1.5", true),
+    ] {
+    let source = "[Exposed=*] interface A { undefined run(optional \{type_} value = \{value}); };"
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}
+
+///|
+test "Integer argument defaults respect the exact finite floating-point boundaries" {
+  for
+    (type_, maximum) in [
+      ("float", "340282346638528859811704183484516925440"),
+      (
+        "double", "179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368",
+      ),
+    ] {
+    let beyond_maximum = (@string.parse_bigint(maximum) + 1N).to_string()
+    for
+      (value, expected) in [
+        (maximum, true),
+        ("-" + maximum, true),
+        (beyond_maximum, false),
+        ("-" + beyond_maximum, false),
+        (beyond_maximum + ".0", true),
+      ] {
+      let source = "[Exposed=*] interface A { undefined run(optional \{type_} value = \{value}); };"
+      assert_eq(check_source(source), expected, msg=source)
+    }
+  }
+}
+
+///|
+test "Argument literal defaults account for typedefs, unions, and nullable types" {
+  let definitions = "typedef byte Small; typedef long? MaybeLong; typedef ((Small or boolean) or DOMString) Choice; "
+  for
+    (type_, value, expected) in [
+      ("_Small", "127", true),
+      ("Small", "128", false),
+      ("Choice", "false", true),
+      ("Choice", "127", true),
+      ("Choice", "128", false),
+      ("Choice", "null", false),
+      ("Choice?", "null", true),
+      ("(MaybeLong or DOMString)", "null", true),
+      ("((long or DOMString)? or boolean)", "null", true),
+      ("boolean?", "false", true),
+      ("boolean?", "null", true),
+      ("long", "null", false),
+      ("any", "null", true),
+      ("sequence<MaybeLong>", "null", false),
+      ("sequence<MaybeLong>?", "null", true),
+      ("sequence<Small>", "1", false),
+    ] {
+    let source = definitions +
+      "[Exposed=*] interface A { undefined run(optional \{type_} value = \{value}); };"
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}
