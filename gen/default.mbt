@@ -28,7 +28,7 @@ fn check_argument_literal_default(
   typedefs : Map[StringView, TypeDef],
   definitions : Map[StringView, Definition],
 ) -> Unit raise {
-  guard value is (ConstValue(_) | Null | String(_) | Brackets) else {
+  if value is Undefined {
     let (type_, nullable, _) = resolve_type_with_extended_attributes(
       type_,
       [],
@@ -58,11 +58,12 @@ fn check_argument_literal_default(
         pending.push_iter(union_type.iter_member_types())
       SingleType(DistinguishableType(Identifier(identifier, _))) => {
         let name = strip_underscore(identifier)
-        // Both the default and the enumeration entries retain their quotes.
-        if value is String(token) &&
-          definitions.get(name) is Some(Enum(enum_)) &&
-          enum_.values.contains(token) {
-          return
+        match (value, definitions.get(name)) {
+          // Both the default and the enumeration entries retain their quotes.
+          (String(token), Some(Enum(enum_))) if enum_.values.contains(token) =>
+            return
+          (Braces, Some(Dictionary(_))) => return
+          _ => ()
         }
         if typedefs.get(name) is Some(typedef_) && visited.add_and_check(name) {
           pending.push(typedef_.type_with_extended_attributes.type_)

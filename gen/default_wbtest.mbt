@@ -177,3 +177,29 @@ test "Empty sequence defaults require a sequence in the argument type" {
     assert_eq(check_source(source), expected, msg=source)
   }
 }
+
+///|
+test "Empty dictionary defaults require a dictionary in the argument type" {
+  let definitions = "dictionary _Options {}; typedef Options Settings; typedef (Settings or boolean) Choice; typedef (Choice or DOMString) NestedChoice; "
+  for
+    (type_, expected) in [
+      ("Options", true),
+      ("_Settings", true),
+      ("(Options or long)", true),
+      ("NestedChoice", true),
+      ("Options?", false),
+      ("(Options or long)?", false),
+      ("long", false),
+      ("long?", false),
+      ("object", false),
+      ("any", false),
+      ("(long or DOMString)", false),
+      ("record<DOMString, Options>", false),
+      ("sequence<Options>", false),
+      ("(sequence<Options> or DOMString)", false),
+    ] {
+    let source = definitions +
+      "[Exposed=*] interface A { undefined run(optional \{type_} options = {}); };"
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}
