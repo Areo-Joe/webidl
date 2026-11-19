@@ -384,7 +384,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
       operation.argument_list,
       definition_index,
     )
-    check_argument_types(
+    check_arguments(
       operation.argument_list,
       typedef_index,
       dictionary_names,
@@ -407,7 +407,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
       dictionary_names,
       definition_index,
     )
-    check_argument_types(
+    check_arguments(
       callback.argument_list,
       typedef_index,
       dictionary_names,
@@ -423,7 +423,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
         )
         for attr in interface.extended_attribute_list.iter() {
           if is_valid_legacy_factory_function(attr) is Some(factory) {
-            check_argument_types(
+            check_arguments(
               factory.argument_list,
               typedef_index,
               dictionary_names,
@@ -434,7 +434,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
         for interface_member in interface.members {
           match interface_member.body {
             Constructor(constructor_) =>
-              check_argument_types(
+              check_arguments(
                 constructor_.argument_list,
                 typedef_index,
                 dictionary_names,

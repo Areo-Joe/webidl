@@ -168,8 +168,8 @@ test "Attribute dictionary checks preserve nested types and other type uses" {
     source in [
       "dictionary D {}; [Exposed=*] interface A { readonly attribute Promise<D> value; };",
       "dictionary D {}; typedef D Value; [Exposed=*] interface A { readonly attribute Promise<(Value or DOMString)> value; };",
-      "dictionary D {}; [Exposed=*] interface A { D get(); undefined use(D value); constructor(D value); };",
-      "dictionary D {}; dictionary Other { D value; };", "dictionary D {}; callback C = D (D value);",
+      "dictionary D { required long count; }; [Exposed=*] interface A { D get(); undefined use(D value); constructor(D value); };",
+      "dictionary D {}; dictionary Other { D value; };", "dictionary D { required long count; }; callback C = D (D value);",
     ] {
     assert_true(check_source(source))
   }

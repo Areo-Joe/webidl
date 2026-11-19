@@ -164,7 +164,7 @@ test "Argument types reject nullable dictionaries across all argument list entry
         ("(Options or DOMString)", true),
       ] {
       let declaration = prefix + "optional " + type_ + " value" + suffix
-      let definitions = "dictionary _Options {}; typedef Options Config; typedef Config? MaybeConfig;"
+      let definitions = "dictionary _Options { required long count; }; typedef Options Config; typedef Config? MaybeConfig;"
       for source in [definitions + declaration, declaration + definitions] {
         assert_eq(check_nullable_source(source), valid)
       }
@@ -182,7 +182,7 @@ test "Nullable dictionary argument checks cover required optional variadic and l
     ] {
     assert_false(
       check_nullable_source(
-        "dictionary Options {}; typedef Options? MaybeConfig; [Exposed=*] interface A { undefined use(" +
+        "dictionary Options { required long count; }; typedef Options? MaybeConfig; [Exposed=*] interface A { undefined use(" +
         arguments +
         "); };",
       ),
@@ -190,12 +190,12 @@ test "Nullable dictionary argument checks cover required optional variadic and l
   }
   assert_false(
     check_nullable_source(
-      "dictionary Options {}; [Exposed=*] interface A { setter undefined set(DOMString name, Options? value); };",
+      "dictionary Options { required long count; }; [Exposed=*] interface A { setter undefined set(DOMString name, Options? value); };",
     ),
   )
   assert_true(
     check_nullable_source(
-      "dictionary Options {}; [Exposed=*] interface A { setter undefined set(DOMString name, Options value); };",
+      "dictionary Options { required long count; }; [Exposed=*] interface A { setter undefined set(DOMString name, Options value); };",
     ),
   )
 }

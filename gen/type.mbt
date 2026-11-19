@@ -91,13 +91,17 @@ fn argument_type(argument : @parser.Argument) -> @parser.Type {
 }
 
 ///|
-fn check_argument_types(
+fn check_arguments(
   arguments : @parser.ArgumentList,
   typedefs : Map[StringView, TypeDef],
   dictionary_names : Set[StringView],
   definitions : Map[StringView, Definition],
 ) -> Unit raise {
-  for argument in arguments.iter() {
+  let remaining_arguments = arguments.iter()
+  let mut next_argument = remaining_arguments.next()
+  let mut argument_missing_default = None
+  while next_argument is Some(argument) {
+    next_argument = remaining_arguments.next()
     let type_ = argument_type(argument)
     let extended_attributes = argument_type_extended_attributes(argument)
     check_type(
@@ -109,6 +113,23 @@ fn check_argument_types(
     )
     check_type_not_nullable_dictionary(type_, typedefs, dictionary_names)
     check_type_not_undefined(type_, typedefs)
+
+    let rest = argument.argument_rest
+    let is_optional = rest is Optional(_, _, _) ||
+      (next_argument is None && rest is Ellipsisable(_, Some, _))
+    // A required argument exempts the arguments before it.
+    if !is_optional {
+      argument_missing_default = None
+    }
+    if !(rest is Optional(_, _, Some(_))) &&
+      dictionary_argument_requires_default(type_, typedefs, definitions) {
+      argument_missing_default = Some(name_of_argument(argument))
+    }
+  }
+  if argument_missing_default is Some(name) {
+    fail(
+      "Dictionary argument '\{name}' must be optional and have a default value.",
+    )
   }
 }
 
@@ -166,7 +187,7 @@ fn check_collection_types(
         )
       }
       if optional_argument_list is Some(arguments) {
-        check_argument_types(arguments, typedefs, dictionary_names, definitions)
+        check_arguments(arguments, typedefs, dictionary_names, definitions)
       }
     }
     ReadWriteMaplike({ maplike_rest, })

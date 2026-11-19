@@ -30,3 +30,49 @@ fn check_attribute_type_no_dictionary(
     }
   }
 }
+
+///|
+fn dictionary_has_required_members(
+  dictionary : Dictionary,
+  definitions : Map[StringView, Definition],
+) -> Bool {
+  let mut current = dictionary
+  let visited = Set([])
+  while visited.add_and_check(strip_underscore(current.identifier)) {
+    if current.members.iter().any(member_ => member_.body is Required(_, _)) ||
+      current.partials
+      .iter()
+      .any(partial => {
+        partial.members.iter().any(member_ => member_.body is Required(_, _))
+      }) {
+      return true
+    }
+    guard current.inheritance is Some(parent_name) &&
+      definitions.get(strip_underscore(parent_name)) is Some(Dictionary(parent)) else {
+      break
+    }
+    current = parent
+  }
+  false
+}
+
+///|
+/// Whether a trailing argument of this type requires a default value.
+fn dictionary_argument_requires_default(
+  type_ : @parser.Type,
+  typedefs : Map[StringView, TypeDef],
+  definitions : Map[StringView, Definition],
+) -> Bool {
+  let (type_, _, _) = resolve_type_with_extended_attributes(type_, [], typedefs)
+  let types = if type_ is UnionType(union_type, _) {
+    flattened_member_types(union_type, typedefs).iter()
+  } else {
+    Iter::singleton(type_)
+  }
+  types.any(type_ => {
+    type_ is SingleType(DistinguishableType(Identifier(identifier, _))) &&
+    definitions.get(strip_underscore(identifier))
+    is Some(Dictionary(dictionary)) &&
+    !dictionary_has_required_members(dictionary, definitions)
+  })
+}
