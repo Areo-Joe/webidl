@@ -85,3 +85,24 @@ fn[T : Eq] check_overload_extended_attribute_on_interface_mixin(
   }
   check_overload_extended_attribute(operations, [], attribute_value)
 }
+
+///|
+fn[T : Eq] check_overload_extended_attribute_on_namespace(
+  namespace_ : Namespace,
+  attribute_value : (@parser.ExtendedAttributeList) -> T,
+) -> Unit raise {
+  let operations = []
+  for member_ in namespace_.members {
+    if Operation::from_namespace_member(member_.body) is Some(operation) {
+      operations.push((operation, member_.extended_attribute_list))
+    }
+  }
+  for partial in namespace_.partials {
+    for member_ in partial.members {
+      if Operation::from_namespace_member(member_.body) is Some(operation) {
+        operations.push((operation, member_.extended_attribute_list))
+      }
+    }
+  }
+  check_overload_extended_attribute(operations, [], attribute_value)
+}

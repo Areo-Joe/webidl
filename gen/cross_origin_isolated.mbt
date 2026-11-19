@@ -27,6 +27,19 @@ fn check_cross_origin_isolated_overloads_on_interface_mixin(
 }
 
 ///|
+/// If [CrossOriginIsolated] appears on an overloaded operation, then it must appear on all overloads.
+/// The JavaScript binding applies the effective overload set algorithm to
+/// namespace operations in § 3.7.7. Apply the consistency rule to those
+/// overloads as well. The definition of overloading in § 2.5.8 names only interfaces.
+fn check_cross_origin_isolated_overloads_on_namespace(
+  namespace_ : Namespace,
+) -> Unit raise {
+  check_overload_extended_attribute_on_namespace(namespace_, attributes => {
+    attributes.iter().any(is_valid_cross_origin_isolated)
+  })
+}
+
+///|
 /// The [CrossOriginIsolated] extended attribute must not be specified both on
 /// an interface member and its interface or partial interface;
 fn check_is_valid_cross_origin_isolated_on_interface(

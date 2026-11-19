@@ -298,6 +298,39 @@ test "CrossOriginIsolated overload marking checks partials and excludes inherite
 }
 
 ///|
+test "CrossOriginIsolated requires consistent marking on namespace operation overloads" {
+  for
+    (source, expected) in [
+      (
+        "[Exposed=*] namespace N { [CrossOriginIsolated] undefined run(long value); undefined run(DOMString value); };",
+        false,
+      ),
+      (
+        "[Exposed=*] namespace N { [CrossOriginIsolated()] undefined run(long value); undefined run(DOMString value); };",
+        true,
+      ),
+      (
+        "[Exposed=*] namespace N { undefined run(long value); }; partial namespace N { [CrossOriginIsolated] undefined run(DOMString value); };",
+        false,
+      ),
+      (
+        "partial namespace N { [CrossOriginIsolated] undefined run(DOMString value); }; [Exposed=*] namespace N { [CrossOriginIsolated] undefined run(long value); };",
+        true,
+      ),
+      (
+        "[Exposed=*] namespace N {}; partial namespace N { [CrossOriginIsolated] undefined run(long value); }; partial namespace N { undefined run(DOMString value); };",
+        false,
+      ),
+      (
+        "[Exposed=*] namespace N { [CrossOriginIsolated] undefined run(long value); undefined other(); }; [Exposed=*] namespace M { undefined run(DOMString value); };",
+        true,
+      ),
+    ] {
+    assert_eq(check_cross_origin_isolated_source(source), expected)
+  }
+}
+
+///|
 test "CrossOriginIsolated overload marking ignores malformed forms and other attributes" {
   for
     (body, expected) in [
