@@ -21,14 +21,26 @@ fn check_primitive_argument_literal_default(
 }
 
 ///|
-/// Check boolean, numeric, null, and string argument defaults.
+/// Check literal defaults and require declared values for enumeration arguments.
 fn check_argument_literal_default(
   type_ : @parser.Type,
   value : @parser.DefaultValue,
   typedefs : Map[StringView, TypeDef],
   definitions : Map[StringView, Definition],
 ) -> Unit raise {
-  guard value is (ConstValue(_) | Null | String(_)) else { return }
+  guard value is (ConstValue(_) | Null | String(_)) else {
+    let (type_, nullable, _) = resolve_type_with_extended_attributes(
+      type_,
+      [],
+      typedefs,
+    )
+    if !nullable &&
+      type_ is SingleType(DistinguishableType(Identifier(identifier, _))) &&
+      definitions.get(strip_underscore(identifier)) is Some(Enum(_)) {
+      fail("The argument default must be one of the enumeration's values.")
+    }
+    return
+  }
   let string_value = if value is String(token) {
     Some(token[1:token.length() - 1])
   } else {
@@ -45,7 +57,10 @@ fn check_argument_literal_default(
         pending.push_iter(union_type.iter_member_types())
       SingleType(DistinguishableType(Identifier(identifier, _))) => {
         let name = strip_underscore(identifier)
-        if string_value is Some(_) && definitions.get(name) is Some(Enum(_)) {
+        // Both the default and the enumeration entries retain their quotes.
+        if value is String(token) &&
+          definitions.get(name) is Some(Enum(enum_)) &&
+          enum_.values.contains(token) {
           return
         }
         if typedefs.get(name) is Some(typedef_) && visited.add_and_check(name) {

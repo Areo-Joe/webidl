@@ -116,3 +116,36 @@ test "String argument defaults must match a string-capable type" {
     assert_eq(check_source(source), expected, msg=source)
   }
 }
+
+///|
+test "Enumeration argument defaults must be declared values" {
+  let definitions = "enum Mode { \"auto\", \" manual \", \"\", \"中文\" }; enum OtherMode { \"auto\" }; typedef Mode ModeAlias; typedef Mode? NullableMode; typedef (Mode or long) ModeOrLong; "
+  for
+    (argument, expected) in [
+      ("Mode mode", true),
+      ("Mode mode = \"auto\"", true),
+      ("Mode mode = \"AUTO\"", false),
+      ("Mode mode = \" manual \"", true),
+      ("Mode mode = \"manual\"", false),
+      ("Mode mode = \"\"", true),
+      ("Mode mode = \"中文\"", true),
+      ("OtherMode mode = \"\"", false),
+      ("Mode mode = undefined", false),
+      ("Mode mode = null", false),
+      ("Mode mode = []", false),
+      ("Mode mode = {}", false),
+      ("_ModeAlias mode = \"auto\"", true),
+      ("ModeAlias mode = \"unknown\"", false),
+      ("ModeAlias mode = undefined", false),
+      ("NullableMode mode = null", true),
+      ("Mode? mode = \"auto\"", true),
+      ("Mode? mode = \"unknown\"", false),
+      ("ModeOrLong mode = \"auto\"", true),
+      ("ModeOrLong mode = \"unknown\"", false),
+      ("ModeOrLong mode = 1", true),
+    ] {
+    let source = definitions +
+      "[Exposed=*] interface A { undefined run(optional \{argument}); };"
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}
