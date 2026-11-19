@@ -126,6 +126,19 @@ fn check_operation_argument_names_unique(
 }
 
 ///|
+fn check_operation_variadic_argument_position(
+  arguments : @parser.ArgumentList,
+) -> Unit raise {
+  let mut seen_variadic_argument = false
+  for argument in arguments.iter() {
+    if seen_variadic_argument {
+      fail("A variadic argument must be the final argument of an operation.")
+    }
+    seen_variadic_argument = argument.argument_rest is Ellipsisable(_, Some, _)
+  }
+}
+
+///|
 fn check_operation_names_on_namespace(namespace_ : Namespace) -> Unit raise {
   let members = namespace_.members
     .iter()

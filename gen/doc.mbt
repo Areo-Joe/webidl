@@ -391,6 +391,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
       definition_index,
     )
     check_operation_argument_names_unique(operation.argument_list)
+    check_operation_variadic_argument_position(operation.argument_list)
   }
 
   let callbacks = definitions.filter_map(definition => {

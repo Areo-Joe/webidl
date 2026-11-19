@@ -207,3 +207,21 @@ test "Operation argument names can be reused in separate declarations" {
     #|partial interface A { undefined run(DOMString _value); };
   assert_true(check_source(source))
 }
+
+///|
+test "An operation can only have a variadic argument at the end" {
+  for
+    (arguments, expected) in [
+      ("", true),
+      ("long count, long value", true),
+      ("long... values", true),
+      ("long count, long... values", true),
+      ("optional long count = 0, long... values", true),
+      ("long... values, long count", false),
+      ("long count, long... values, optional long limit = 0", false),
+      ("long... first, long... second", false),
+    ] {
+    let source = "[Exposed=*] interface A { undefined run(\{arguments}); };"
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}
