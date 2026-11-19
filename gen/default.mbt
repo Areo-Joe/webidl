@@ -21,13 +21,19 @@ fn check_primitive_argument_literal_default(
 }
 
 ///|
-/// Check the argument defaults that follow the constant literal rules.
+/// Check boolean, numeric, null, and string argument defaults.
 fn check_argument_literal_default(
   type_ : @parser.Type,
   value : @parser.DefaultValue,
   typedefs : Map[StringView, TypeDef],
+  definitions : Map[StringView, Definition],
 ) -> Unit raise {
-  guard value is (ConstValue(_) | Null) else { return }
+  guard value is (ConstValue(_) | Null | String(_)) else { return }
+  let string_value = if value is String(token) {
+    Some(token[1:token.length() - 1])
+  } else {
+    None
+  }
   let pending = [type_]
   let visited = Set([])
   while pending.pop() is Some(type_) {
@@ -39,6 +45,9 @@ fn check_argument_literal_default(
         pending.push_iter(union_type.iter_member_types())
       SingleType(DistinguishableType(Identifier(identifier, _))) => {
         let name = strip_underscore(identifier)
+        if string_value is Some(_) && definitions.get(name) is Some(Enum(_)) {
+          return
+        }
         if typedefs.get(name) is Some(typedef_) && visited.add_and_check(name) {
           pending.push(typedef_.type_with_extended_attributes.type_)
         }
@@ -49,6 +58,12 @@ fn check_argument_literal_default(
           _ => ()
         } noraise {
           _ => return
+        }
+      SingleType(DistinguishableType(StringType(string_type, _))) if string_value
+        is Some(text) =>
+        match string_type {
+          DOMString | USVString => return
+          ByteString => if text.iter().all(ch => ch.to_int() <= 0xFF) { return }
         }
       _ => ()
     }

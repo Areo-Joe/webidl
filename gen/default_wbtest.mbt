@@ -84,3 +84,35 @@ test "Argument literal defaults account for typedefs, unions, and nullable types
     assert_eq(check_source(source), expected, msg=source)
   }
 }
+
+///|
+test "String argument defaults must match a string-capable type" {
+  let definitions = "enum Choice { \"中文\", \"\" }; typedef ByteString Bytes; typedef (Bytes or long) ByteOrLong; "
+  for
+    (type_, value, expected) in [
+      ("DOMString", "", true),
+      ("DOMString?", "中😀", true),
+      ("USVString", "中😀", true),
+      ("Choice", "中文", true),
+      ("Choice?", "", true),
+      ("ByteString", "", true),
+      ("ByteString", "éÿ", true),
+      ("ByteString", "Ā", false),
+      ("ByteString", "中", false),
+      ("ByteString?", "😀", false),
+      ("_Bytes", "ÿ", true),
+      ("Bytes", "Ā", false),
+      ("ByteOrLong", "é", true),
+      ("ByteOrLong", "中", false),
+      ("(Choice or long)", "中文", true),
+      ("(DOMString or long)", "😀", true),
+      ("(boolean or long)", "1", false),
+      ("sequence<DOMString>", "text", false),
+      ("long", "1", false),
+      ("any", "😀", true),
+    ] {
+    let source = definitions +
+      "[Exposed=*] interface A { undefined run(optional \{type_} value = \"\{value}\"); };"
+    assert_eq(check_source(source), expected, msg=source)
+  }
+}
