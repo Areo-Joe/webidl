@@ -418,6 +418,57 @@ test "Exposed partial namespace subset validation checks each partial against it
 }
 
 ///|
+test "Exposed namespace members must have an exposure set within their original namespace" {
+  let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
+  for
+    member_ in [
+      "undefined run();", "readonly attribute boolean ready;", "const long limit = 1;",
+    ] {
+    for
+      (original_attribute, member_attribute, expected) in [
+        ("[Exposed=(Window,Worker)]", "[Exposed=Worker]", true),
+        ("[Exposed=(Window,Worker)]", "[Exposed=(Worker,Window)]", true),
+        ("[Exposed=Window]", "[Exposed=_Window]", true),
+        ("[Exposed=*]", "[Exposed=Worker]", true),
+        ("[Exposed=*]", "[Exposed=*]", true),
+        ("[Exposed=Window]", "[Exposed=Worker]", false),
+        ("[Exposed=Window]", "[Exposed=(Window,Worker)]", false),
+        ("[Exposed=(Window,Worker)]", "[Exposed=*]", false),
+        ("[Exposed=Window]", "", true),
+      ] {
+      let body = " { " + member_attribute + member_ + " };"
+      let original = original_attribute + " namespace N {};"
+      let partial = "partial namespace N" + body
+      assert_eq(
+        check_exposed_source(
+          globals + original_attribute + " namespace N" + body,
+        ),
+        expected,
+      )
+      assert_eq(check_exposed_source(globals + original + partial), expected)
+      assert_eq(check_exposed_source(globals + partial + original), expected)
+    }
+  }
+}
+
+///|
+test "Exposed namespace member subsets use the original namespace across partials" {
+  let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
+  assert_true(
+    check_exposed_source(
+      globals +
+      "[Exposed=(Window,Worker)] namespace N {}; [Exposed=Window] partial namespace N { undefined first(); }; partial namespace N { [Exposed=Worker] undefined second(); };",
+    ),
+  )
+  assert_false(
+    check_exposed_source(
+      globals +
+      "[Exposed=Worker] namespace M {}; [Exposed=Window] namespace N {}; partial namespace N { [Exposed=Window] undefined first(); }; partial namespace N { [Exposed=Worker] undefined second(); };",
+    ),
+  )
+}
+
+///|
 test "Namespace Exposed must appear identically on every overload" {
   let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
   for

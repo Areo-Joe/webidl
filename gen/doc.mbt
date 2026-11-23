@@ -590,6 +590,9 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
           )
         }
       }
+      check_exposed_namespace_member_is_subset_of_namespace(
+        namespace_, namespace_exposure_set,
+      )
       check_is_valid_cross_origin_isolated_on_namespace(namespace_)
       check_cross_origin_isolated_overloads_on_namespace(namespace_)
     }

@@ -394,6 +394,35 @@ fn check_exposed_interface_member_is_subset_of_interface(
 }
 
 ///|
+/// An [Exposed] namespace member's exposure set must be a subset of its namespace's exposure set.
+fn check_exposed_namespace_member_is_subset_of_namespace(
+  namespace_ : Namespace,
+  namespace_exposure_set : ExposureSet,
+) -> Unit raise {
+  for member_ in namespace_.members {
+    if ExposedAble::NamespaceMember(member_).exposed_attribute() is Some(_) {
+      assert_true(
+        exposure_set(ExposedSetStruct::NamespaceMember(member_), None).is_subset(
+          namespace_exposure_set,
+        ),
+      )
+    }
+  }
+  for partial in namespace_.partials {
+    for member_ in partial.members {
+      if ExposedAble::PartialNamespaceMember(member_).exposed_attribute()
+        is Some(_) {
+        assert_true(
+          exposure_set(ExposedSetStruct::PartialNamespaceMember(member_), None).is_subset(
+            namespace_exposure_set,
+          ),
+        )
+      }
+    }
+  }
+}
+
+///|
 /// If [Exposed] appears both on an interface mixin member and the interface mixin it is a member of,
 /// then the interface mixin members’s own exposure set must be a subset of the interface mixin’s own exposure set.
 fn check_exposed_interface_mixin_member_is_subset_of_interface_mixin(
