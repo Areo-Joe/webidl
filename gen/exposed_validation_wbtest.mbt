@@ -339,6 +339,45 @@ test "Exposed partial mixin duplicate checks only apply to members declared in t
 }
 
 ///|
+test "Exposed partial namespace members must not duplicate their containing partial annotation" {
+  let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
+  let original = "[Exposed=*] namespace N {};"
+  for
+    member_ in [
+      "const long limit = 1;", "readonly attribute boolean ready;", "undefined run();",
+    ] {
+    for
+      (partial_attribute, member_attribute, expected) in [
+        ("", "", true),
+        ("[Exposed=*]", "", true),
+        ("", "[Exposed=*]", true),
+        ("[Exposed=*]", "[Exposed=*]", false),
+        ("[Exposed=Window]", "[Exposed=Worker]", false),
+        ("[Exposed=(Window,Worker)]", "[Exposed=Window]", false),
+        ("[Exposed()]", "[Exposed=*]", true),
+        ("[Exposed=*]", "[Exposed()]", true),
+      ] {
+      let partial = partial_attribute +
+        " partial namespace N { " +
+        member_attribute +
+        member_ +
+        " };"
+      assert_eq(check_exposed_source(globals + original + partial), expected)
+      assert_eq(check_exposed_source(globals + partial + original), expected)
+    }
+  }
+}
+
+///|
+test "Exposed partial namespace duplicate checks only apply to members declared in that partial" {
+  assert_true(
+    check_exposed_source(
+      "[Exposed=*] namespace N { [Exposed=*] undefined original(); }; [Exposed=*] partial namespace N { undefined first(); }; partial namespace N { [Exposed=*] undefined second(); };",
+    ),
+  )
+}
+
+///|
 test "Namespace Exposed must appear identically on every overload" {
   let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
   for
