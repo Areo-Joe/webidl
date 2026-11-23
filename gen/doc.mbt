@@ -320,59 +320,82 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
   let constant_names = constants.map(x => strip_underscore(x.identifier))
 
   let operations = definitions
-    .filter_map(definition => {
+    .map(definition => {
       match definition {
         Interface(interface) =>
-          Some(
-            interface.members
-            .iter()
-            .filter_map(x => Operation::from_interface_member(x)),
-          )
+          interface.members
+          .iter()
+          .filter_map(x => {
+            Operation::from_interface_member(x).map(operation => {
+              (operation, x.extended_attribute_list)
+            })
+          })
+          .collect()
         PartialInterface(partial_interface) =>
-          Some(
-            partial_interface.members
-            .iter()
-            .filter_map(x => Operation::from_partial_interface_member(x.body)),
-          )
+          partial_interface.members
+          .iter()
+          .filter_map(x => {
+            Operation::from_partial_interface_member(x.body).map(operation => {
+              (operation, x.extended_attribute_list)
+            })
+          })
+          .collect()
         InterfaceMixin(interface_mixin) =>
-          Some(
-            interface_mixin.members
-            .iter()
-            .filter_map(x => Operation::from_interface_mixin_member(x.body)),
-          )
+          interface_mixin.members
+          .iter()
+          .filter_map(x => {
+            Operation::from_interface_mixin_member(x.body).map(operation => {
+              (operation, x.extended_attribute_list)
+            })
+          })
+          .collect()
         PartialInterfaceMixin(partial_interface_mixin) =>
-          Some(
-            partial_interface_mixin.members
-            .iter()
-            .filter_map(x => Operation::from_interface_mixin_member(x.body)),
-          )
+          partial_interface_mixin.members
+          .iter()
+          .filter_map(x => {
+            Operation::from_interface_mixin_member(x.body).map(operation => {
+              (operation, x.extended_attribute_list)
+            })
+          })
+          .collect()
         Namespace(namespace_) =>
-          Some(
-            namespace_.members
-            .iter()
-            .filter_map(x => Operation::from_namespace_member(x.body)),
-          )
+          namespace_.members
+          .iter()
+          .filter_map(x => {
+            Operation::from_namespace_member(x.body).map(operation => {
+              (operation, x.extended_attribute_list)
+            })
+          })
+          .collect()
         PartialNamespace(namespace_) =>
-          Some(
-            namespace_.members
-            .iter()
-            .filter_map(x => Operation::from_namespace_member(x.body)),
-          )
+          namespace_.members
+          .iter()
+          .filter_map(x => {
+            Operation::from_namespace_member(x.body).map(operation => {
+              (operation, x.extended_attribute_list)
+            })
+          })
+          .collect()
         CallbackInterface(callback_interface) =>
-          Some(
-            callback_interface.members
-            .iter()
-            .filter_map(x => Operation::from_callback_interface_member(x.1)),
-          )
-        _ => None
+          callback_interface.members
+          .iter()
+          .filter_map(x => {
+            Operation::from_callback_interface_member(x.1).map(operation => {
+              (operation, x.0)
+            })
+          })
+          .collect()
+        _ => []
       }
     })
-    .map(x => x.collect())
     .flatten()
 
-  let operation_names = operations.filter_map(name_of_operation)
+  let operation_names = operations.filter_map(pair => name_of_operation(pair.0))
 
-  for operation in operations {
+  for (operation, member_attributes) in operations {
+    if member_attributes.iter().any(is_valid_default) {
+      check_default_on_operation(operation, typedef_index)
+    }
     check_operation_return_type_identifier(operation.type_, definition_index)
     check_type(
       operation.type_,
@@ -460,10 +483,11 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
     }
   }
 
-  let operations_not_regular = operations.filter_map(x => {
-    match x.tag {
+  let operations_not_regular = operations.filter_map(pair => {
+    let (operation, _) = pair
+    match operation.tag {
       Regular => None
-      _ => Some(x)
+      _ => Some(operation)
     }
   })
 
@@ -540,7 +564,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
   check_interfaces(interfaces, partial_interfaces, typedef_index)
   check_interface_mixins(interface_mixins, interfaces)
   check_callback_interfaces(callback_interfaces, interfaces)
-  for operation in operations {
+  for (operation, _) in operations {
     check_operation_has_identifier(operation)
   }
   for definition in definitions {
