@@ -101,6 +101,38 @@ fn check_is_valid_cross_origin_isolated_on_interface_mixin(
 }
 
 ///|
+/// The [CrossOriginIsolated] extended attribute must not be specified both on
+/// a namespace member and its namespace or partial namespace.
+fn check_is_valid_cross_origin_isolated_on_namespace(
+  namespace_ : Namespace,
+) -> Unit raise {
+  let namespace_marked = namespace_.extended_attribute_list
+    .iter()
+    .any(is_valid_cross_origin_isolated)
+  if namespace_marked {
+    for member_ in namespace_.members {
+      assert_false(
+        member_.extended_attribute_list
+        .iter()
+        .any(is_valid_cross_origin_isolated),
+      )
+    }
+  }
+  for partial in namespace_.partials {
+    if namespace_marked ||
+      partial.extended_attribute_list.iter().any(is_valid_cross_origin_isolated) {
+      for member_ in partial.members {
+        assert_false(
+          member_.extended_attribute_list
+          .iter()
+          .any(is_valid_cross_origin_isolated),
+        )
+      }
+    }
+  }
+}
+
+///|
 /// An interface without the [CrossOriginIsolated] extended attribute must not inherit from another interface that does specify [CrossOriginIsolated].
 fn check_interface_inheritance_no_cross_origin_isolated(
   interfaces : Array[Interface],

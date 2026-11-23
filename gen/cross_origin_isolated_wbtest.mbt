@@ -454,3 +454,46 @@ test "CrossOriginIsolated on one partial does not restrict other declarations" {
     ),
   )
 }
+
+///|
+test "CrossOriginIsolated namespace members must not duplicate their containing definition annotation" {
+  for
+    (prefix, suffix) in [
+      ("[Exposed=*, CrossOriginIsolated] namespace N { ", " };"),
+      (
+        "[Exposed=*] namespace N {}; [CrossOriginIsolated] partial namespace N { ",
+        " };",
+      ),
+      (
+        "partial namespace N { ", " }; [Exposed=*, CrossOriginIsolated] namespace N {};",
+      ),
+    ] {
+    for
+      member_ in [
+        "undefined run();", "readonly attribute boolean ready;", "const long limit = 1;",
+      ] {
+      for
+        (member_attribute, expected) in [
+          ("", true),
+          ("[CrossOriginIsolated]", false),
+          ("[CrossOriginIsolated=Name]", true),
+        ] {
+        assert_eq(
+          check_cross_origin_isolated_source(
+            prefix + member_attribute + member_ + suffix,
+          ),
+          expected,
+        )
+      }
+    }
+  }
+}
+
+///|
+test "CrossOriginIsolated on one partial namespace does not restrict other parts" {
+  assert_true(
+    check_cross_origin_isolated_source(
+      "[Exposed=*] namespace N { [CrossOriginIsolated] undefined original(); }; [CrossOriginIsolated] partial namespace N { undefined first(); }; partial namespace N { [CrossOriginIsolated] undefined second(); };",
+    ),
+  )
+}
