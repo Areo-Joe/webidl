@@ -339,6 +339,50 @@ test "Exposed partial mixin duplicate checks only apply to members declared in t
 }
 
 ///|
+test "Namespace Exposed must appear identically on every overload" {
+  let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
+  for
+    (first, second, expected) in [
+      ("", "", true),
+      ("[Exposed=Window]", "", false),
+      ("", "[Exposed=Window]", false),
+      ("[Exposed=Window]", "[Exposed=Worker]", false),
+      ("[Exposed=Window]", "[Exposed=_Window]", true),
+      ("[Exposed=Window]", "[Exposed=(Window)]", false),
+      ("[Exposed=(Window,Worker)]", "[Exposed=(Window,Worker)]", true),
+      ("[Exposed=*]", "[Exposed=*]", true),
+    ] {
+    let first_operation = first + " undefined run(long value); "
+    let second_operation = second + " undefined _run(DOMString value); "
+    for
+      source in [
+        "[Exposed=*] namespace N { " + first_operation + second_operation + "};",
+        "[Exposed=*] namespace N { " +
+        first_operation +
+        "}; partial namespace N { " +
+        second_operation +
+        "};",
+        "[Exposed=*] namespace N {}; partial namespace N { " +
+        first_operation +
+        "}; partial namespace N { " +
+        second_operation +
+        "};",
+      ] {
+      assert_eq(check_exposed_source(globals + source), expected)
+    }
+  }
+}
+
+///|
+test "Namespace Exposed overload groups are independent" {
+  assert_true(
+    check_exposed_source(
+      "[Exposed=*] namespace N { [Exposed=*] undefined run(long value); undefined other(); }; [Exposed=*] namespace M { undefined run(DOMString value); };",
+    ),
+  )
+}
+
+///|
 test "Mixin Exposed must appear identically on every overload" {
   let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
   for

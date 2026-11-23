@@ -25,6 +25,14 @@ fn check_exposed_overloads_on_interface_mixin(
 }
 
 ///|
+/// If [Exposed] appears on an overloaded operation, then it must appear identically on all overloads.
+fn check_exposed_overloads_on_namespace(namespace_ : Namespace) -> Unit raise {
+  check_overload_extended_attribute_on_namespace(
+    namespace_, exposed_overload_attribute_value,
+  )
+}
+
+///|
 fn exposed_overload_attribute_value(
   attributes : @parser.ExtendedAttributeList,
 ) -> Exposed? {
