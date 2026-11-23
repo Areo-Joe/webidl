@@ -129,9 +129,10 @@ test "Attribute dictionary checks resolve typedefs and flattened union members" 
         (
           "interface mixin M {}; partial interface mixin M { attribute ", " value; };",
         ),
-        ("namespace N { readonly attribute ", " value; };"),
+        ("[Exposed=*] namespace N { readonly attribute ", " value; };"),
         (
-          "namespace N {}; partial namespace N { readonly attribute ", " value; };",
+          "[Exposed=*] namespace N {}; partial namespace N { readonly attribute ",
+          " value; };",
         ),
       ] {
       let declaration = prefix + type_ + suffix
@@ -225,7 +226,7 @@ test "Attribute type identifiers must reference permitted definitions" {
       ("typedef long T;", true),
       ("", false),
       ("dictionary T {};", false),
-      ("namespace T {};", false),
+      ("[Exposed=*] namespace T {};", false),
       ("interface mixin T {};", false),
     ] {
     for type_ in ["T", "T?", "_T", "_T?"] {

@@ -28,7 +28,7 @@ test "PutForwards requires a read only regular interface attribute" {
   assert_false(
     check_source(
       target +
-      "namespace N { [PutForwards=value] readonly attribute T value; };",
+      "[Exposed=*] namespace N { [PutForwards=value] readonly attribute T value; };",
     ),
   )
   assert_true(

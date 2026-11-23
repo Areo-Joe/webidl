@@ -132,8 +132,10 @@ test "Union checks cover operation forms and every collection type slot" {
       (
         "interface mixin M {}; partial interface mixin M { undefined use(", " value); };",
       ),
-      ("namespace N { ", " get(); };"),
-      ("namespace N {}; partial namespace N { undefined use(", " value); };"),
+      ("[Exposed=*] namespace N { ", " get(); };"),
+      (
+        "[Exposed=*] namespace N {}; partial namespace N { undefined use(", " value); };",
+      ),
       ("[Exposed=*] interface A { iterable<", ", DOMString>; };"),
       ("[Exposed=*] interface A { async_iterable<", ", DOMString>; };"),
       ("[Exposed=*] interface A { maplike<DOMString, ", ">; };"),

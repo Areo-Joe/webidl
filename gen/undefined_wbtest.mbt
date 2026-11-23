@@ -28,9 +28,13 @@ test "Undefined argument checks cover every argument list entry and typedef orde
       (
         "partial interface mixin M { undefined use(", "); }; interface mixin M {};",
       ),
-      ("namespace N { undefined use(", "); };"),
-      ("namespace N {}; partial namespace N { undefined use(", "); };"),
-      ("partial namespace N { undefined use(", "); }; namespace N {};"),
+      ("[Exposed=*] namespace N { undefined use(", "); };"),
+      (
+        "[Exposed=*] namespace N {}; partial namespace N { undefined use(", "); };",
+      ),
+      (
+        "partial namespace N { undefined use(", "); }; [Exposed=*] namespace N {};",
+      ),
       ("callback C = undefined (", ");"),
       ("callback interface C { undefined use(", "); };"),
       ("[Exposed=*] interface A { constructor(", "); };"),

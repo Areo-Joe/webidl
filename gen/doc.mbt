@@ -572,6 +572,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
     .flatten()
   for definition in definitions {
     if definition is Namespace(namespace_) {
+      check_exposed_on_namespace(namespace_)
       check_operation_names_on_namespace(namespace_)
       check_exposed_global_names_on_namespace(
         namespace_, available_global_names,

@@ -58,9 +58,17 @@ test "Attribute record checks cover every declaration and attribute form" {
           "attribute", "readonly attribute", "stringifier attribute", "stringifier readonly attribute",
         ],
       ),
-      ("namespace N {", "};", ["readonly attribute"]),
-      ("namespace N {}; partial namespace N {", "};", ["readonly attribute"]),
-      ("partial namespace N {", "}; namespace N {};", ["readonly attribute"]),
+      ("[Exposed=*] namespace N {", "};", ["readonly attribute"]),
+      (
+        "[Exposed=*] namespace N {}; partial namespace N {",
+        "};",
+        ["readonly attribute"],
+      ),
+      (
+        "partial namespace N {",
+        "}; [Exposed=*] namespace N {};",
+        ["readonly attribute"],
+      ),
     ] {
     for form in forms {
       for

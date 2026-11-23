@@ -278,7 +278,7 @@ test "Constant type lookup normalizes escaped identifiers" {
 test "Constant type identifiers cannot reference other definitions or typedefs of them" {
   for
     declaration in [
-      "[Exposed=*] interface Target {};", "interface mixin Target {};", "namespace Target {};",
+      "[Exposed=*] interface Target {};", "interface mixin Target {};", "[Exposed=*] namespace Target {};",
       "dictionary Target {};", "enum Target { \"value\" };", "callback Target = undefined ();",
       "callback interface Target {};",
     ] {

@@ -10,6 +10,29 @@ fn check_exposed_source(source : String) -> Bool raise {
 }
 
 ///|
+test "Namespaces must be annotated with Exposed on the original declaration" {
+  for
+    (source, expected) in [
+      ("namespace N {};", false),
+      ("[Exposed] namespace N {};", false),
+      ("[CrossOriginIsolated] namespace N {};", false),
+      ("namespace N {}; [Exposed=*] partial namespace N {};", false),
+      ("namespace N { [Exposed=*] undefined run(); };", false),
+      ("[Exposed=*] namespace N {};", true),
+      (
+        "[Exposed=*] namespace N {}; partial namespace N { undefined run(); };",
+        true,
+      ),
+      (
+        "partial namespace N { undefined run(); }; [Exposed=*] namespace N {};",
+        true,
+      ),
+    ] {
+    assert_eq(check_exposed_source(source), expected)
+  }
+}
+
+///|
 test "Namespace Exposed identifiers must be unique global names in every declaration part" {
   let globals = "[Exposed=*, Global=(_Window,Worker)] interface G {};"
   let original = "[Exposed=*] namespace N {};"

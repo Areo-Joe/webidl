@@ -46,9 +46,9 @@ test "LegacyUnforgeable requires a regular attribute" {
           ("stringifier readonly attribute", true),
         ],
       ),
-      ("namespace N {", "};", [("readonly attribute", false)]),
+      ("[Exposed=*] namespace N {", "};", [("readonly attribute", false)]),
       (
-        "namespace N {}; partial namespace N {",
+        "[Exposed=*] namespace N {}; partial namespace N {",
         "};",
         [("readonly attribute", false)],
       ),

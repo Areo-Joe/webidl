@@ -106,7 +106,7 @@ test "LegacyWindowAlias names cannot match factory names or interface object nam
         false,
       ),
       (
-        "namespace NS {}; [Exposed=*, LegacyNamespace=NS] interface Other {}; [Exposed=*, LegacyWindowAlias=Other] interface A {};",
+        "[Exposed=*] namespace NS {}; [Exposed=*, LegacyNamespace=NS] interface Other {}; [Exposed=*, LegacyWindowAlias=Other] interface A {};",
         false,
       ),
       (
@@ -149,7 +149,9 @@ test "LegacyWindowAlias cannot share an interface with LegacyNoInterfaceObject o
       ] {
       assert_eq(
         check_legacy_window_alias_source(
-          "namespace NS {}; [Exposed=*, " + attrs + "] interface A {};",
+          "[Exposed=*] namespace NS {}; [Exposed=*, " +
+          attrs +
+          "] interface A {};",
         ),
         expected,
       )

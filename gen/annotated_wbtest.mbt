@@ -238,9 +238,10 @@ test "Annotated type validation covers every type entry" {
       (
         "interface mixin M {}; partial interface mixin M { attribute ", " value; };",
       ),
-      ("namespace N { readonly attribute ", " value; };"),
+      ("[Exposed=*] namespace N { readonly attribute ", " value; };"),
       (
-        "namespace N {}; partial namespace N { readonly attribute ", " value; };",
+        "[Exposed=*] namespace N {}; partial namespace N { readonly attribute ",
+        " value; };",
       ),
       ("dictionary D { required ", " value; };"),
       ("dictionary D {}; partial dictionary D { required ", " value; };"),

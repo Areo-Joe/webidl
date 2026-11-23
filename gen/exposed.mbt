@@ -197,6 +197,12 @@ fn check_exposed_on_callback_interface(
 }
 
 ///|
+/// Namespaces must be annotated with the [Exposed] extended attribute.
+fn check_exposed_on_namespace(namespace_ : Namespace) -> Unit raise {
+  assert_true(ExposedAble::Namespace(namespace_).exposed_attribute() is Some(_))
+}
+
+///|
 fn check_exposed_global_names_on_callback_interface(
   callback_interface : CallbackInterface,
   available_global_names : Array[StringView],

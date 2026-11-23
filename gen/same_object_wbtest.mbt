@@ -48,9 +48,9 @@ test "SameObject requires read only attributes across declaration parts" {
           ("stringifier readonly attribute", true),
         ],
       ),
-      ("namespace N {", "};", [("readonly attribute", true)]),
+      ("[Exposed=*] namespace N {", "};", [("readonly attribute", true)]),
       (
-        "namespace N {}; partial namespace N {",
+        "[Exposed=*] namespace N {}; partial namespace N {",
         "};",
         [("readonly attribute", true)],
       ),
@@ -74,7 +74,7 @@ test "SameObject requires read only attributes across declaration parts" {
 
 ///|
 test "SameObject accepts only non-nullable interface and object types after resolving typedefs" {
-  let definitions = "[Exposed=*] interface T {}; dictionary D {}; enum E { \"value\" }; callback C = undefined (); callback interface CI { undefined run(); }; interface mixin M {}; namespace N {}; typedef object O; typedef object? MaybeObject; typedef T? MaybeInterface; typedef (T or DOMString) U; typedef (Cycle or DOMString) Cycle;"
+  let definitions = "[Exposed=*] interface T {}; dictionary D {}; enum E { \"value\" }; callback C = undefined (); callback interface CI { undefined run(); }; interface mixin M {}; [Exposed=*] namespace N {}; typedef object O; typedef object? MaybeObject; typedef T? MaybeInterface; typedef (T or DOMString) U; typedef (Cycle or DOMString) Cycle;"
   for
     (type_, expected) in [
       ("T", true),

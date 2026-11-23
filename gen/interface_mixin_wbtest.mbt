@@ -42,8 +42,8 @@ test "Interface mixin type checks reach declaration entry points" {
       "[Exposed=*] interface A { stringifier attribute M value; };", "[Exposed=*] interface A { constructor(M value); };",
       "[Exposed=*] interface A { static M run(); };", "[Exposed=*] interface A {}; partial interface A { M run(); };",
       "interface mixin N { attribute M value; };", "interface mixin N {}; partial interface mixin N { M run(); };",
-      "namespace N { readonly attribute M value; };", "namespace N { M run(); };",
-      "namespace N {}; partial namespace N { M run(); };", "dictionary D { M value; };",
+      "[Exposed=*] namespace N { readonly attribute M value; };", "[Exposed=*] namespace N { M run(); };",
+      "[Exposed=*] namespace N {}; partial namespace N { M run(); };", "dictionary D { M value; };",
       "dictionary D {}; partial dictionary D { required M value; };", "callback C = M ();",
       "callback C = undefined (M value);", "callback interface C { M run(); };",
       "[Exposed=*, LegacyFactoryFunction=Create(M value)] interface A {};", "[Exposed=*] interface A { iterable<M>; };",
@@ -90,7 +90,7 @@ test "Mixin names do not hide same-named type definitions" {
   }
   assert_false(
     check_interface_mixin_source(
-      "interface mixin M {}; namespace M {}; [Exposed=*] interface A { M run(); };",
+      "interface mixin M {}; [Exposed=*] namespace M {}; [Exposed=*] interface A { M run(); };",
     ),
   )
   assert_true(

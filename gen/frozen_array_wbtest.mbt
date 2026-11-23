@@ -75,20 +75,21 @@ test "Frozen array types are permitted on interface attributes including partial
 test "Frozen array types are rejected at every non-interface-attribute use site" {
   for
     (prefix, suffix) in [
-      ("namespace N { readonly attribute ", " value; };"),
+      ("[Exposed=*] namespace N { readonly attribute ", " value; };"),
       (
-        "namespace N {}; partial namespace N { readonly attribute ", " value; };",
+        "[Exposed=*] namespace N {}; partial namespace N { readonly attribute ",
+        " value; };",
       ),
       (
-        "partial namespace N { readonly attribute ", " value; }; namespace N {};",
+        "partial namespace N { readonly attribute ", " value; }; [Exposed=*] namespace N {};",
       ),
       ("[Exposed=*] interface A { ", " get(); };"),
       ("[Exposed=*] interface A { static ", " get(); };"),
       ("[Exposed=*] interface A {}; partial interface A { ", " get(); };"),
       ("interface mixin M { ", " get(); };"),
       ("interface mixin M {}; partial interface mixin M { ", " get(); };"),
-      ("namespace N { ", " get(); };"),
-      ("namespace N {}; partial namespace N { ", " get(); };"),
+      ("[Exposed=*] namespace N { ", " get(); };"),
+      ("[Exposed=*] namespace N {}; partial namespace N { ", " get(); };"),
       ("callback C = ", " ();"),
       ("callback interface C { ", " get(); };"),
       ("[Exposed=*] interface A { undefined use(", " value); };"),
@@ -100,8 +101,10 @@ test "Frozen array types are rejected at every non-interface-attribute use site"
       (
         "interface mixin M {}; partial interface mixin M { undefined use(", " value); };",
       ),
-      ("namespace N { undefined use(", " value); };"),
-      ("namespace N {}; partial namespace N { undefined use(", " value); };"),
+      ("[Exposed=*] namespace N { undefined use(", " value); };"),
+      (
+        "[Exposed=*] namespace N {}; partial namespace N { undefined use(", " value); };",
+      ),
       ("callback C = undefined (", " value);"),
       ("callback interface C { undefined use(", " value); };"),
       ("[Exposed=*] interface A { constructor(", " value); };"),
@@ -209,12 +212,12 @@ test "Frozen array checks inspect optional variadic and later argument and membe
   }
   for
     source in [
-      "namespace N { readonly attribute long first; readonly attribute Values last; };",
-      "namespace N {}; partial namespace N { readonly attribute long first; readonly attribute Values last; };",
+      "[Exposed=*] namespace N { readonly attribute long first; readonly attribute Values last; };",
+      "[Exposed=*] namespace N {}; partial namespace N { readonly attribute long first; readonly attribute Values last; };",
       "dictionary D { long first; Values last; };", "dictionary D {}; partial dictionary D { long first; required Values last; };",
       "[Exposed=*] interface A { const Values value = 0; };", "[Exposed=*] interface A {}; partial interface A { const Values value = 0; };",
       "interface mixin M { const Values value = 0; };", "interface mixin M {}; partial interface mixin M { const Values value = 0; };",
-      "namespace N { const Values value = 0; };", "namespace N {}; partial namespace N { const Values value = 0; };",
+      "[Exposed=*] namespace N { const Values value = 0; };", "[Exposed=*] namespace N {}; partial namespace N { const Values value = 0; };",
       "callback interface C { const Values value = 0; };",
     ] {
     assert_false(

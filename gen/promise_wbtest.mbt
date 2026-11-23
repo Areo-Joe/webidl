@@ -48,9 +48,9 @@ test "Promise attributes must be read only across all declaration parts" {
           ("stringifier readonly attribute", true),
         ],
       ),
-      ("namespace N {", "};", [("readonly attribute", true)]),
+      ("[Exposed=*] namespace N {", "};", [("readonly attribute", true)]),
       (
-        "namespace N {}; partial namespace N {",
+        "[Exposed=*] namespace N {}; partial namespace N {",
         "};",
         [("readonly attribute", true)],
       ),
@@ -75,8 +75,8 @@ test "Promise attributes reject the four prohibited extended attributes" {
       ("[Exposed=*] interface A {}; partial interface A {", "};"),
       ("interface mixin M {", "};"),
       ("interface mixin M {}; partial interface mixin M {", "};"),
-      ("namespace N {", "};"),
-      ("namespace N {}; partial namespace N {", "};"),
+      ("[Exposed=*] namespace N {", "};"),
+      ("[Exposed=*] namespace N {}; partial namespace N {", "};"),
     ] {
     for type_ in ["Promise<long>", "Pending"] {
       for

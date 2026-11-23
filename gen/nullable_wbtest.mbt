@@ -45,8 +45,10 @@ fn nullable_declaration_forms() -> Array[(String, String)] {
     (
       "interface mixin M {}; partial interface mixin M { readonly attribute ", " value; };",
     ),
-    ("namespace N { readonly attribute ", " value; };"),
-    ("namespace N {}; partial namespace N { readonly attribute ", " value; };"),
+    ("[Exposed=*] namespace N { readonly attribute ", " value; };"),
+    (
+      "[Exposed=*] namespace N {}; partial namespace N { readonly attribute ", " value; };",
+    ),
     ("[Exposed=*] interface A { ", " get(); };"),
     ("[Exposed=*] interface A { undefined use(", " value); };"),
     ("callback C = ", " ();"),
@@ -136,8 +138,10 @@ test "Argument types reject nullable dictionaries across all argument list entry
       (
         "interface mixin M {}; partial interface mixin M { undefined use(", "); };",
       ),
-      ("namespace N { undefined use(", "); };"),
-      ("namespace N {}; partial namespace N { undefined use(", "); };"),
+      ("[Exposed=*] namespace N { undefined use(", "); };"),
+      (
+        "[Exposed=*] namespace N {}; partial namespace N { undefined use(", "); };",
+      ),
       ("callback interface C { undefined use(", "); };"),
       ("callback C = undefined (", ");"),
       ("[Exposed=*] interface A { constructor(", "); };"),
@@ -459,9 +463,17 @@ test "Attribute nullable observable array checks cover every declaration and att
           "attribute", "readonly attribute", "stringifier attribute", "stringifier readonly attribute",
         ],
       ),
-      ("namespace N {", "};", ["readonly attribute"]),
-      ("namespace N {}; partial namespace N {", "};", ["readonly attribute"]),
-      ("partial namespace N {", "}; namespace N {};", ["readonly attribute"]),
+      ("[Exposed=*] namespace N {", "};", ["readonly attribute"]),
+      (
+        "[Exposed=*] namespace N {}; partial namespace N {",
+        "};",
+        ["readonly attribute"],
+      ),
+      (
+        "partial namespace N {",
+        "}; [Exposed=*] namespace N {};",
+        ["readonly attribute"],
+      ),
     ] {
     for form in forms {
       assert_false(
@@ -545,9 +557,9 @@ test "Operation return checks cover every declaration location" {
       ("interface mixin M {", "};"),
       ("interface mixin M {}; partial interface mixin M {", "};"),
       ("partial interface mixin M {", "}; interface mixin M {};"),
-      ("namespace N {", "};"),
-      ("namespace N {}; partial namespace N {", "};"),
-      ("partial namespace N {", "}; namespace N {};"),
+      ("[Exposed=*] namespace N {", "};"),
+      ("[Exposed=*] namespace N {}; partial namespace N {", "};"),
+      ("partial namespace N {", "}; [Exposed=*] namespace N {};"),
       ("callback interface C {", "};"),
     ] {
     for
@@ -783,9 +795,13 @@ test "Operation and callback argument checks cover declaration locations and arg
       (
         "partial interface mixin M { undefined use(", "); }; interface mixin M {};",
       ),
-      ("namespace N { undefined use(", "); };"),
-      ("namespace N {}; partial namespace N { undefined use(", "); };"),
-      ("partial namespace N { undefined use(", "); }; namespace N {};"),
+      ("[Exposed=*] namespace N { undefined use(", "); };"),
+      (
+        "[Exposed=*] namespace N {}; partial namespace N { undefined use(", "); };",
+      ),
+      (
+        "partial namespace N { undefined use(", "); }; [Exposed=*] namespace N {};",
+      ),
       ("callback interface C { undefined use(", "); };"),
       ("callback Use = undefined (", ");"),
     ] {
