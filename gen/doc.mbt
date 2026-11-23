@@ -396,6 +396,9 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
     if member_attributes.iter().any(is_valid_default) {
       check_default_on_operation(operation, typedef_index)
     }
+    if member_attributes.iter().any(is_valid_new_object) {
+      check_new_object_on_operation(operation, typedef_index, definition_index)
+    }
     check_operation_return_type_identifier(operation.type_, definition_index)
     check_type(
       operation.type_,
