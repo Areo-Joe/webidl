@@ -10,6 +10,49 @@ fn check_exposed_source(source : String) -> Bool raise {
 }
 
 ///|
+test "Namespace Exposed identifiers must be unique global names in every declaration part" {
+  let globals = "[Exposed=*, Global=(_Window,Worker)] interface G {};"
+  let original = "[Exposed=*] namespace N {};"
+  for
+    (attribute, expected) in [
+      ("[Exposed=*]", true),
+      ("[Exposed=_Window]", true),
+      ("[Exposed=(Window,_Worker)]", true),
+      ("[Exposed=Missing]", false),
+      ("[Exposed=G]", false),
+      ("[Exposed=(Window,Missing)]", false),
+      ("[Exposed=(Window,Window)]", false),
+      ("[Exposed=(Window,_Window)]", false),
+      ("[Exposed=Window, Exposed=Missing]", false),
+    ] {
+    assert_eq(
+      check_exposed_source(globals + attribute + " namespace N {};"),
+      expected,
+    )
+    assert_eq(
+      check_exposed_source(
+        attribute + " partial namespace N {};" + original + globals,
+      ),
+      expected,
+    )
+    for
+      member_ in [
+        "undefined run();", "readonly attribute boolean ready;", "const long limit = 1;",
+      ] {
+      let body = " { " + attribute + member_ + " };"
+      assert_eq(
+        check_exposed_source(globals + "[Exposed=*] namespace N" + body),
+        expected,
+      )
+      assert_eq(
+        check_exposed_source(original + "partial namespace N" + body + globals),
+        expected,
+      )
+    }
+  }
+}
+
+///|
 test "Callback interface Exposed identifiers must be unique global names with or without constants" {
   let globals = "[Exposed=*, Global=(_Window,Worker)] interface G {};"
   for

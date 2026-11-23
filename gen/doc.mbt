@@ -567,9 +567,15 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
   for (operation, _) in operations {
     check_operation_has_identifier(operation)
   }
+  let available_global_names = interfaces
+    .map(interface => global_names(interface.extended_attribute_list))
+    .flatten()
   for definition in definitions {
     if definition is Namespace(namespace_) {
       check_operation_names_on_namespace(namespace_)
+      check_exposed_global_names_on_namespace(
+        namespace_, available_global_names,
+      )
       check_is_valid_cross_origin_isolated_on_namespace(namespace_)
       check_cross_origin_isolated_overloads_on_namespace(namespace_)
     }

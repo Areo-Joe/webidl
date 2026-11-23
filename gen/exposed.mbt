@@ -258,6 +258,35 @@ fn check_exposed_global_names_on_interface(
 }
 
 ///|
+fn check_exposed_global_names_on_namespace(
+  namespace_ : Namespace,
+  available_global_names : Array[StringView],
+) -> Unit raise {
+  check_exposed_attributes(
+    namespace_.extended_attribute_list,
+    available_global_names,
+  )
+  for member_ in namespace_.members {
+    check_exposed_attributes(
+      member_.extended_attribute_list,
+      available_global_names,
+    )
+  }
+  for partial in namespace_.partials {
+    check_exposed_attributes(
+      partial.extended_attribute_list,
+      available_global_names,
+    )
+    for member_ in partial.members {
+      check_exposed_attributes(
+        member_.extended_attribute_list,
+        available_global_names,
+      )
+    }
+  }
+}
+
+///|
 /// [Exposed] must not be specified both on an interface member and on the
 /// partial interface definition the member is declared on.
 fn check_exposed_partial_interface_member_no_duplicate(
