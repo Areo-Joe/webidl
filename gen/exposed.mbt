@@ -341,12 +341,13 @@ fn check_exposed_partial_namespace_member_no_duplicate(
 }
 
 ///|
-/// A partial interface annotated with [Exposed] must have an own exposure set that is a subset of its original interface's exposure set.
-fn check_exposed_partial_interface_is_subset_of_interface(
+/// The own exposure set of a partial interface or namespace annotated with
+/// [Exposed] must be a subset of the original definition's exposure set.
+fn check_exposed_partial_is_subset_of_original(
   exposed : Exposed,
-  interface_exposure_set : ExposureSet,
+  original_exposure_set : ExposureSet,
 ) -> Unit raise {
-  assert_true(exposed.own_exposure_set().is_subset(interface_exposure_set))
+  assert_true(exposed.own_exposure_set().is_subset(original_exposure_set))
 }
 
 ///|

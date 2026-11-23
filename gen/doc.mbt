@@ -577,9 +577,17 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
         namespace_, available_global_names,
       )
       check_exposed_overloads_on_namespace(namespace_)
+      let namespace_exposure_set = exposure_set(
+        ExposedSetStruct::Namespace(namespace_),
+        None,
+      )
       for partial in namespace_.partials {
-        if ExposedAble::PartialNamespace(partial).exposed_attribute() is Some(_) {
+        if ExposedAble::PartialNamespace(partial).exposed_attribute()
+          is Some(exposed) {
           check_exposed_partial_namespace_member_no_duplicate(partial)
+          check_exposed_partial_is_subset_of_original(
+            exposed, namespace_exposure_set,
+          )
         }
       }
       check_is_valid_cross_origin_isolated_on_namespace(namespace_)

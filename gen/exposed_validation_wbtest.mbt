@@ -378,6 +378,46 @@ test "Exposed partial namespace duplicate checks only apply to members declared 
 }
 
 ///|
+test "Exposed partial namespace own exposure set must be a subset of its original" {
+  let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
+  for
+    (original_attribute, partial_attribute, expected) in [
+      ("[Exposed=(Window,Worker)]", "[Exposed=Worker]", true),
+      ("[Exposed=(Window,Worker)]", "[Exposed=(Worker,Window)]", true),
+      ("[Exposed=Window]", "[Exposed=_Window]", true),
+      ("[Exposed=*]", "[Exposed=Worker]", true),
+      ("[Exposed=*]", "[Exposed=*]", true),
+      ("[Exposed=Window]", "[Exposed=Worker]", false),
+      ("[Exposed=Window]", "[Exposed=(Window,Worker)]", false),
+      ("[Exposed=(Window,Worker)]", "[Exposed=*]", false),
+      ("[Exposed=Window]", "", true),
+    ] {
+    let original = original_attribute + " namespace N {};"
+    for body in ["", "undefined run();"] {
+      let partial = partial_attribute + " partial namespace N { " + body + " };"
+      assert_eq(check_exposed_source(globals + original + partial), expected)
+      assert_eq(check_exposed_source(globals + partial + original), expected)
+    }
+  }
+}
+
+///|
+test "Exposed partial namespace subset validation checks each partial against its own original" {
+  let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
+  let originals = "[Exposed=Window] namespace N {}; [Exposed=Worker] namespace M {};"
+  let valid_partials = "[Exposed=Window] partial namespace N {}; [Exposed=Worker] partial namespace M {};"
+  assert_true(check_exposed_source(globals + valid_partials + originals))
+  assert_false(
+    check_exposed_source(
+      globals +
+      valid_partials +
+      "[Exposed=Worker] partial namespace N {};" +
+      originals,
+    ),
+  )
+}
+
+///|
 test "Namespace Exposed must appear identically on every overload" {
   let globals = "[Exposed=*, Global=(Window,Worker)] interface G {};"
   for

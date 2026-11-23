@@ -80,7 +80,7 @@ fn check_interfaces(
       if ExposedAble::PartialInterface(partial).exposed_attribute()
         is Some(exposed) {
         check_exposed_partial_interface_member_no_duplicate(partial)
-        check_exposed_partial_interface_is_subset_of_interface(
+        check_exposed_partial_is_subset_of_original(
           exposed, interface_exposure_set,
         )
       }
