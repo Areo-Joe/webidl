@@ -249,6 +249,43 @@ test "SecureContext mixin overload groups use explicit annotations independently
 }
 
 ///|
+test "SecureContext requires consistent marking on namespace operation overloads" {
+  for
+    (source, expected) in [
+      (
+        "[Exposed=*] namespace N { [SecureContext] undefined run(long value); undefined run(DOMString value); };",
+        false,
+      ),
+      (
+        "[Exposed=*] namespace N { [SecureContext] undefined run(long value); [SecureContext] undefined _run(DOMString value); };",
+        true,
+      ),
+      (
+        "[Exposed=*] namespace N { undefined run(long value); }; partial namespace N { [SecureContext] undefined run(DOMString value); };",
+        false,
+      ),
+      (
+        "partial namespace N { [SecureContext] undefined run(DOMString value); }; [Exposed=*] namespace N { [SecureContext] undefined run(long value); };",
+        true,
+      ),
+      (
+        "[Exposed=*] namespace N {}; [SecureContext] partial namespace N { undefined run(long value); }; partial namespace N { [SecureContext] undefined run(DOMString value); };",
+        false,
+      ),
+      (
+        "[Exposed=*] namespace N { [SecureContext()] undefined run(long value); undefined run(DOMString value); };",
+        true,
+      ),
+      (
+        "[Exposed=*] namespace N { [SecureContext] undefined run(long value); undefined other(); }; [Exposed=*] namespace M { undefined run(DOMString value); };",
+        true,
+      ),
+    ] {
+    assert_eq(check_secure_context_source(source), expected)
+  }
+}
+
+///|
 test "SecureContext recognizes only the no-arguments form" {
   for
     (source, expected) in [
