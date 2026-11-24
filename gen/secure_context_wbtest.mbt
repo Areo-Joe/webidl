@@ -249,6 +249,48 @@ test "SecureContext mixin overload groups use explicit annotations independently
 }
 
 ///|
+test "SecureContext namespace members must not duplicate their containing definition annotation" {
+  for
+    (prefix, suffix) in [
+      ("[Exposed=*, SecureContext] namespace N { ", " };"),
+      (
+        "[Exposed=*] namespace N {}; [SecureContext] partial namespace N { ", " };",
+      ),
+      (
+        "partial namespace N { ", " }; [Exposed=*, SecureContext] namespace N {};",
+      ),
+    ] {
+    for
+      member_ in [
+        "undefined run();", "readonly attribute boolean ready;", "const long limit = 1;",
+      ] {
+      for
+        (member_attribute, expected) in [
+          ("", true),
+          ("[SecureContext]", false),
+          ("[SecureContext=Name]", true),
+        ] {
+        assert_eq(
+          check_secure_context_source(
+            prefix + member_attribute + member_ + suffix,
+          ),
+          expected,
+        )
+      }
+    }
+  }
+}
+
+///|
+test "SecureContext on one partial namespace does not restrict other parts" {
+  assert_true(
+    check_secure_context_source(
+      "[Exposed=*] namespace N { [SecureContext] undefined original(); }; [SecureContext] partial namespace N { undefined first(); }; partial namespace N { [SecureContext] undefined second(); };",
+    ),
+  )
+}
+
+///|
 test "SecureContext requires consistent marking on namespace operation overloads" {
   for
     (source, expected) in [

@@ -58,6 +58,34 @@ fn check_is_valid_secure_context_on_interface_mixin(
 }
 
 ///|
+/// The [SecureContext] extended attribute must not be specified both on
+/// a namespace member and its namespace or partial namespace.
+fn check_is_valid_secure_context_on_namespace(
+  namespace_ : Namespace,
+) -> Unit raise {
+  let namespace_marked = namespace_.extended_attribute_list
+    .iter()
+    .any(is_valid_secure_context)
+  if namespace_marked {
+    for member_ in namespace_.members {
+      assert_false(
+        member_.extended_attribute_list.iter().any(is_valid_secure_context),
+      )
+    }
+  }
+  for partial in namespace_.partials {
+    if namespace_marked ||
+      partial.extended_attribute_list.iter().any(is_valid_secure_context) {
+      for member_ in partial.members {
+        assert_false(
+          member_.extended_attribute_list.iter().any(is_valid_secure_context),
+        )
+      }
+    }
+  }
+}
+
+///|
 fn check_interface_inheritance_no_secure_context(
   interface : Interface,
 ) -> Unit raise {
