@@ -1,4 +1,15 @@
 ///|
+fn dictionary_member_type(
+  member_ : @parser.DictionaryMemberRest,
+) -> @parser.Type {
+  match member_ {
+    Required(type_with_extended_attributes, _) =>
+      type_with_extended_attributes.type_
+    Optional(type_, _, _) => type_
+  }
+}
+
+///|
 /// The type of the attribute, after resolving typedefs, must not be a nullable or
 /// non-nullable version of any of the following types:
 /// - a sequence type

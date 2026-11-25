@@ -212,11 +212,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
   })
 
   for (dictionary_member, member_attributes) in dictionary_members {
-    let type_ = match dictionary_member {
-      Required(type_with_extended_attributes, _) =>
-        type_with_extended_attributes.type_
-      Optional(type_, _, _) => type_
-    }
+    let type_ = dictionary_member_type(dictionary_member)
     let extended_attributes = dictionary_member_type_extended_attributes(
       dictionary_member, member_attributes,
     )
@@ -393,6 +389,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
   let operation_names = operations.filter_map(pair => name_of_operation(pair.0))
 
   for (operation, member_attributes) in operations {
+    check_to_json_operation(operation, definition_index)
     if member_attributes.iter().any(is_valid_default) {
       check_default_on_operation(operation, typedef_index)
     }
