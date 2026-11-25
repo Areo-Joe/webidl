@@ -249,6 +249,84 @@ test "SecureContext mixin overload groups use explicit annotations independently
 }
 
 ///|
+test "SecureContext namespace members cannot be conditionally exposed on CrossOriginIsolated" {
+  for
+    member_ in [
+      "undefined run();", "readonly attribute boolean ready;", "const long limit = 1;",
+    ] {
+    for
+      (original_attributes, partial_attributes, member_attributes, expected) in [
+        ("[Exposed=*]", "", "[SecureContext]", true),
+        ("[Exposed=*]", "", "[SecureContext, CrossOriginIsolated]", false),
+        ("[Exposed=*, CrossOriginIsolated]", "", "[SecureContext]", false),
+        ("[Exposed=*]", "[CrossOriginIsolated]", "[SecureContext]", false),
+        ("[Exposed=*, SecureContext]", "", "[CrossOriginIsolated]", true),
+        ("[Exposed=*]", "[SecureContext]", "[CrossOriginIsolated]", true),
+        ("[Exposed=*, CrossOriginIsolated()]", "", "[SecureContext]", true),
+        ("[Exposed=*]", "[CrossOriginIsolated=Name]", "[SecureContext]", true),
+        ("[Exposed=*, CrossOriginIsolated]", "", "[SecureContext()]", true),
+      ] {
+      let original = original_attributes + " namespace N {};"
+      let body = " { " + member_attributes + member_ + " };"
+      let partial = partial_attributes + " partial namespace N" + body
+      assert_eq(check_secure_context_source(original + partial), expected)
+      assert_eq(check_secure_context_source(partial + original), expected)
+      if partial_attributes == "" {
+        assert_eq(
+          check_secure_context_source(
+            original_attributes + " namespace N" + body,
+          ),
+          expected,
+        )
+      }
+    }
+  }
+}
+
+///|
+test "SecureContext namespace conflicts respect the limits of each declaration" {
+  for
+    (source, expected) in [
+      ("[Exposed=*, SecureContext, CrossOriginIsolated] namespace N {};", false),
+      (
+        "[Exposed=*, CrossOriginIsolated] namespace N {}; [SecureContext] partial namespace N { undefined run(); };",
+        true,
+      ),
+      (
+        "[Exposed=*] namespace N {}; [CrossOriginIsolated, SecureContext] partial namespace N { undefined run(); };",
+        true,
+      ),
+      (
+        "[Exposed=*] namespace N { [SecureContext] undefined original(); }; [CrossOriginIsolated] partial namespace N { undefined first(); }; partial namespace N { [SecureContext] undefined second(); };",
+        true,
+      ),
+    ] {
+    assert_eq(check_secure_context_source(source), expected)
+  }
+}
+
+///|
+test "SecureContext callback interfaces cannot also specify CrossOriginIsolated" {
+  for member_ in ["undefined run();", "const long limit = 1; undefined run();"] {
+    for
+      (attributes, expected) in [
+        ("[Exposed=*, SecureContext, CrossOriginIsolated]", false),
+        ("[Exposed=*, SecureContext]", true),
+        ("[Exposed=*, CrossOriginIsolated]", true),
+        ("[Exposed=*, SecureContext, CrossOriginIsolated()]", true),
+        ("[Exposed=*, SecureContext=Name, CrossOriginIsolated]", true),
+      ] {
+      assert_eq(
+        check_secure_context_source(
+          attributes + " callback interface C { " + member_ + " };",
+        ),
+        expected,
+      )
+    }
+  }
+}
+
+///|
 test "SecureContext namespace members must not duplicate their containing definition annotation" {
   for
     (prefix, suffix) in [

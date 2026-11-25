@@ -600,6 +600,7 @@ fn doc(definitions : @parser.Definitions) -> Unit raise {
       check_is_valid_cross_origin_isolated_on_namespace(namespace_)
       check_cross_origin_isolated_overloads_on_namespace(namespace_)
       check_is_valid_secure_context_on_namespace(namespace_)
+      check_secure_context_namespace_no_cross_origin_isolated(namespace_)
       check_secure_context_overloads_on_namespace(namespace_)
     }
   }

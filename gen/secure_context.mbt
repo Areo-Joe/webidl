@@ -97,6 +97,20 @@ fn check_interface_inheritance_no_secure_context(
 }
 
 ///|
+/// [SecureContext] must not be specified on a construct conditionally exposed on [CrossOriginIsolated].
+fn check_secure_context_no_cross_origin_isolated(
+  attributes : @parser.ExtendedAttributeList,
+  enclosing_cross_origin_isolated~ : Bool = false,
+) -> Unit raise {
+  if attributes.iter().any(is_valid_secure_context) {
+    assert_false(
+      enclosing_cross_origin_isolated ||
+      attributes.iter().any(is_valid_cross_origin_isolated),
+    )
+  }
+}
+
+///|
 fn check_secure_context_interface_no_cross_origin_isolated(
   interface : Interface,
   interface_marked~ : Bool,
@@ -105,60 +119,74 @@ fn check_secure_context_interface_no_cross_origin_isolated(
   if interface_marked {
     assert_false(interface_cross_origin_isolated)
   }
-  fn check_member(
-    attributes : @parser.ExtendedAttributeList,
-    cross_origin_isolated : Bool,
-  ) raise {
-    if attributes.iter().any(is_valid_secure_context) {
-      assert_false(
-        cross_origin_isolated ||
-        attributes.iter().any(is_valid_cross_origin_isolated),
-      )
-    }
-  }
   for member_ in interface.members {
-    check_member(
+    check_secure_context_no_cross_origin_isolated(
       member_.extended_attribute_list,
-      interface_cross_origin_isolated,
+      enclosing_cross_origin_isolated=interface_cross_origin_isolated,
     )
   }
   for partial in interface.partials {
     let cross_origin_isolated = interface_cross_origin_isolated ||
       partial.extended_attribute_list.iter().any(is_valid_cross_origin_isolated)
     for member_ in partial.members {
-      check_member(member_.extended_attribute_list, cross_origin_isolated)
+      check_secure_context_no_cross_origin_isolated(
+        member_.extended_attribute_list,
+        enclosing_cross_origin_isolated=cross_origin_isolated,
+      )
     }
   }
 }
 
 ///|
-/// [SecureContext] must not be specified on a construct is that is conditionally exposed on [CrossOriginIsolated].
 fn check_secure_context_interface_mixin_no_cross_origin_isolated(
   mixin_ : InterfaceMixin,
   mixin_cross_origin_isolated~ : Bool,
   host_cross_origin_isolated~ : Bool,
 ) -> Unit raise {
-  fn check_member(
-    attributes : @parser.ExtendedAttributeList,
-    cross_origin_isolated : Bool,
-  ) raise {
-    if attributes.iter().any(is_valid_secure_context) {
-      assert_false(
-        cross_origin_isolated ||
-        attributes.iter().any(is_valid_cross_origin_isolated),
-      )
-    }
-  }
   let cross_origin_isolated = mixin_cross_origin_isolated ||
     host_cross_origin_isolated
   for member_ in mixin_.members {
-    check_member(member_.extended_attribute_list, cross_origin_isolated)
+    check_secure_context_no_cross_origin_isolated(
+      member_.extended_attribute_list,
+      enclosing_cross_origin_isolated=cross_origin_isolated,
+    )
   }
   for partial in mixin_.partials {
     let cross_origin_isolated = cross_origin_isolated ||
       partial.extended_attribute_list.iter().any(is_valid_cross_origin_isolated)
     for member_ in partial.members {
-      check_member(member_.extended_attribute_list, cross_origin_isolated)
+      check_secure_context_no_cross_origin_isolated(
+        member_.extended_attribute_list,
+        enclosing_cross_origin_isolated=cross_origin_isolated,
+      )
+    }
+  }
+}
+
+///|
+fn check_secure_context_namespace_no_cross_origin_isolated(
+  namespace_ : Namespace,
+) -> Unit raise {
+  let namespace_attributes = namespace_.extended_attribute_list
+  check_secure_context_no_cross_origin_isolated(namespace_attributes)
+  let namespace_cross_origin_isolated = namespace_attributes
+    .iter()
+    .any(is_valid_cross_origin_isolated)
+  for member_ in namespace_.members {
+    check_secure_context_no_cross_origin_isolated(
+      member_.extended_attribute_list,
+      enclosing_cross_origin_isolated=namespace_cross_origin_isolated,
+    )
+  }
+  // A partial namespace supplies the isolation condition to its members.
+  for partial in namespace_.partials {
+    let cross_origin_isolated = namespace_cross_origin_isolated ||
+      partial.extended_attribute_list.iter().any(is_valid_cross_origin_isolated)
+    for member_ in partial.members {
+      check_secure_context_no_cross_origin_isolated(
+        member_.extended_attribute_list,
+        enclosing_cross_origin_isolated=cross_origin_isolated,
+      )
     }
   }
 }

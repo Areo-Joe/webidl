@@ -15,6 +15,9 @@ fn check_callback_interfaces(
     check_exposed_global_names_on_callback_interface(
       callback_interface, available_global_names,
     )
+    check_secure_context_no_cross_origin_isolated(
+      callback_interface.extended_attribute_list,
+    )
   }
 }
 
